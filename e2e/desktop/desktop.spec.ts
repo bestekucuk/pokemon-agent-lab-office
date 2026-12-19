@@ -1823,16 +1823,17 @@ test.describe(`desktop app (${mode})`, () => {
       // Resume the first: `--resume <session id>` and the permission mode it had.
       await page.getByTestId('lost-row').nth(0).getByTestId('lost-resume').click();
       await expect.poll(() => page.evaluate(() => window.__terminalPanel?.tabs.length)).toBe(1);
+      // The narrow terminal can wrap even in the middle of a session ID.
+      const terminalOutput = () =>
+        page.evaluate(() => (window.__terminalPanel?.text() ?? '').replace(/[\r\n]/g, ''));
       await expect
-        .poll(() => page.evaluate(() => window.__terminalPanel?.text() ?? ''))
-        .toMatch(new RegExp(`ARGS [\\s\\S]*--permission-mode\\s+plan\\s+--resume\\s+app-${first}`));
+        .poll(terminalOutput)
+        .toMatch(new RegExp(`ARGS .*--permission-mode\\s+plan\\s+--resume\\s+app-${first}`));
       await expect(page.getByTestId('lost-row')).toHaveCount(1);
       // The other one has no known id: `--continue`.
       await page.getByTestId('lost-resume').click();
       await expect.poll(() => page.evaluate(() => window.__terminalPanel?.tabs.length)).toBe(2);
-      await expect
-        .poll(() => page.evaluate(() => window.__terminalPanel?.text() ?? ''))
-        .toMatch(/ARGS [\s\S]*--continue/);
+      await expect.poll(terminalOutput).toMatch(/ARGS .*--continue/);
       await expect(page.getByTestId('lost-sessions')).toBeHidden();
 
       // Resumed offers are gone for good: a deliberate exit (Sair -> Encerrar tudo) and another start
