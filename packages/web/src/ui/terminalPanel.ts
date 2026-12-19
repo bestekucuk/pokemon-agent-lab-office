@@ -69,6 +69,9 @@ const CSS = `${BROWSER_CSS}
 #ao-terminal[data-dock="left"] .ao-term-resizer{top:0;bottom:0;left:auto;right:0;width:6px;height:auto;cursor:ew-resize}
 #ao-terminal[data-dock="right"] .ao-term-resizer{top:0;bottom:0;left:0;right:auto;width:6px;height:auto;cursor:ew-resize}
 #ao-terminal[data-collapsed="true"] .ao-term-resizer{display:none}
+/* Keep the token board button clear of the collapsed terminal's expand control. */
+body:has(#ao-terminal[data-dock="right"][data-collapsed="true"]:not([hidden])) .ao-tokens-toggle{
+  right:calc(var(--ao-tokens-w) + ${TAB_BAR_HEIGHT}px)}
 #ao-terminal[data-collapsed="true"]:not([data-dock="bottom"]) .ao-term-bar>:not(.ao-term-toggle){display:none}
 #ao-terminal[data-collapsed="true"]:not([data-dock="bottom"]) .ao-term-toggle{flex:1;padding:0}
 #ao-terminal[data-collapsed="true"]:not([data-dock="bottom"]) .ao-term-bar{flex:1;height:auto}

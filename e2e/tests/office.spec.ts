@@ -371,7 +371,7 @@ test('10. the HUD, the shortcuts and the dialog keep size and position at any zo
     expect(await zoomOf(page)).toBeCloseTo(target);
   };
   const ui = () => page.evaluate(() => window.__office?.ui);
-  // The dot is at game pixel (14, 13) of the status pill; the paper strip is inside the dialog.
+  // Sample the status dot and the dark dialog fill above the text.
   const near = (c: number[], want: number[]) =>
     c.every((v, i) => Math.abs(v - (want[i] ?? 0)) < 40);
 
@@ -391,8 +391,8 @@ test('10. the HUD, the shortcuts and the dialog keep size and position at any zo
     const dot = await gamePixel(page, 14, 13);
     expect(near(dot, [0x58, 0xd3, 0x6b]), `HUD dot at zoom ${zoom}: ${dot}`).toBe(true);
     const d = base?.dialog;
-    const paper = await gamePixel(page, (d?.x ?? 0) + 150, (d?.y ?? 0) + 3);
-    expect(near(paper, [0xf7, 0xf6, 0xf2]), `dialog paper at zoom ${zoom}: ${paper}`).toBe(true);
+    const fill = await gamePixel(page, (d?.x ?? 0) + 150, (d?.y ?? 0) + 3);
+    expect(fill, `dialog fill at zoom ${zoom}`).toEqual([0x14, 0x10, 0x0b]);
     await shot(page, `10-zoom-${zoom}`);
   }
 });
@@ -662,12 +662,14 @@ test('14. terminal dock: left, right and bottom resize #game, keep controls insi
     }
   };
 
+  // The token board occupies the right edge of the viewport in every dock position.
+  const availableWidth = (await rect('.ao-tokens')).x;
   const bottomGame = await rect('#game');
-  expect(bottomGame.width).toBe(1200);
+  expect(bottomGame.width).toBe(availableWidth);
   await checkControls();
 
   await page.getByTestId('terminal-dock-left').click();
-  await expect.poll(async () => (await rect('#game')).width).toBeLessThan(1200);
+  await expect.poll(async () => (await rect('#game')).width).toBeLessThan(availableWidth);
   let game = await rect('#game');
   let panel = await rect('#ao-terminal');
   expect(game.height).toBe(800);
@@ -690,7 +692,7 @@ test('14. terminal dock: left, right and bottom resize #game, keep controls insi
   game = await rect('#game');
   panel = await rect('#ao-terminal');
   expect(game.x).toBe(0);
-  expect(panel.x + panel.width).toBeCloseTo(1200, 0);
+  expect(panel.x + panel.width).toBeCloseTo(availableWidth, 0);
   await checkControls();
 
   // The shortcut keeps working on the sides: minimizes to a thin strip, expands back.
@@ -709,7 +711,7 @@ test('14. terminal dock: left, right and bottom resize #game, keep controls insi
   expect((await rect('#ao-terminal')).width).toBeCloseTo(expanded, 0);
 
   await page.getByTestId('terminal-dock-bottom').click();
-  await expect.poll(async () => (await rect('#game')).width).toBe(1200);
+  await expect.poll(async () => (await rect('#game')).width).toBe(availableWidth);
   expect((await rect('#game')).height).toBeLessThan(800);
   await checkControls();
 });
