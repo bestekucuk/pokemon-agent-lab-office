@@ -38,7 +38,7 @@ export function defaultSettingsPath(): string {
 }
 
 function quote(arg: string): string {
-  return /^[\w@%+=:,./-]+$/.test(arg) ? arg : `"${arg.replace(/(["\\$`])/g, '\\$1')}"`;
+  return `"${arg.replace(/(["\\$`])/g, '\\$1')}"`;
 }
 
 /** `node /abs/bin/agents-office.mjs hook [--port n]`: no dependency on the PATH of Claude Code. */
