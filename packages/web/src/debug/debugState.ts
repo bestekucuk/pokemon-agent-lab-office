@@ -19,6 +19,9 @@ export interface DebugCharacter {
   /** Visual state machine phase and activity (see characterMachine). */
   phase?: string;
   activity?: string;
+  /** Ready-made sprite it is drawn with, and its number among the same type. */
+  sprite?: string | undefined;
+  number?: number | undefined;
 }
 
 /** Summary of the scene exposed on `window.__office` for E2E tests. */
@@ -26,7 +29,11 @@ export interface DebugState {
   connected: boolean;
   model: OfficeModel;
   characters: DebugCharacter[];
+  /** Creatures waiting for a subagent to use them (never counted as agents). */
+  idleCreatures: { sprite: string; tile: { x: number; y: number } }[];
   /** Rooms of the generated building (tile coordinates). */
+  /** Name tags as drawn, in world pixels. */
+  nameTags?: { id: string; x: number; y: number; w: number; h: number }[];
   /** Player avatar (tile coordinates, fractional while walking). */
   player: { x: number; y: number; facing: string; moving: boolean };
   /** Office camera zoom chosen by the user (the overview does not change it). */
@@ -76,6 +83,7 @@ export function createDebugState(): DebugState {
     connected: false,
     model: createEmptyModel(),
     characters: [],
+    idleCreatures: [],
     player: { x: 0, y: 0, facing: 'down', moving: false },
     zoom: 1,
     resizes: 0,
@@ -107,6 +115,8 @@ export function updateDebugState(state: DebugState, next: Partial<DebugState>): 
   if (next.connected !== undefined) state.connected = next.connected;
   if (next.model !== undefined) state.model = next.model;
   if (next.characters !== undefined) state.characters = next.characters;
+  if (next.idleCreatures !== undefined) state.idleCreatures = next.idleCreatures;
+  if (next.nameTags !== undefined) state.nameTags = next.nameTags;
   if (next.player !== undefined) state.player = next.player;
   if (next.zoom !== undefined) state.zoom = next.zoom;
   if (next.overview !== undefined) state.overview = next.overview;

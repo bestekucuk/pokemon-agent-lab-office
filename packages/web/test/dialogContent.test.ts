@@ -8,7 +8,6 @@ import {
   DIALOG_COLS,
   DIALOG_LINES,
   formatDuration,
-  formatTokens,
   pageLength,
   pagesFor,
   revealLines,
@@ -86,16 +85,6 @@ function expectWellFormed(pages: string[][]): void {
   }
 }
 
-describe('formatTokens', () => {
-  it('formats small, thousands and millions', () => {
-    expect(formatTokens(0)).toBe('0');
-    expect(formatTokens(950)).toBe('950');
-    expect(formatTokens(12_345)).toBe('12.3k');
-    expect(formatTokens(1000)).toBe('1.0k');
-    expect(formatTokens(1_250_000)).toBe('1.2M');
-  });
-});
-
 describe('formatDuration', () => {
   it('formats seconds, minutes and hours', () => {
     expect(formatDuration(45_000)).toBe('45s');
@@ -113,6 +102,10 @@ describe('truncate / wrapLines', () => {
     expect(truncate('x { y } @', 20)).toBe('x ? y ? ?');
   });
 
+  it('keeps Turkish letters', () => {
+    expect(truncate('ÇĞİÖŞÜ çğıöşü henüz', 40)).toBe('ÇĞİÖŞÜ çğıöşü henüz');
+  });
+
   it('wraps on words and splits very long words', () => {
     expect(wrapLines('aaa bbb ccc', 7)).toEqual(['aaa bbb', 'ccc']);
     expect(wrapLines('abcdefghij', 4)).toEqual(['abcd', 'efgh', 'ij']);
@@ -127,7 +120,7 @@ describe('truncate / wrapLines', () => {
 });
 
 describe('agentPages', () => {
-  it('shows profession and type, task, current tool, steps, time and tokens', () => {
+  it('shows profession and type, task, current tool, steps and time', () => {
     const pages = agentPages(agent(), NOW);
     expectWellFormed(pages);
     const text = pages.flat().join('\n');
@@ -137,7 +130,8 @@ describe('agentPages', () => {
     expect(text).toContain('- Edit src/login.ts');
     expect(text).toContain('- Read src/a.ts');
     expect(text).toContain('Tempo ativo: 3m 12s');
-    expect(text).toContain('Tokens: 12.3k entrada / 987 saida');
+    // Tokens are on the board, where cache tokens are kept apart from the input.
+    expect(text).not.toContain('Tokens:');
   });
 
   it('keeps only the last 5 steps, newest first', () => {

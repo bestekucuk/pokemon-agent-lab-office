@@ -5,7 +5,7 @@ import { bannerModel, versionOf } from './updateLogic';
 
 const CSS = `
 .ao-update-banner{position:absolute;left:50%;top:8px;transform:translateX(-50%);z-index:20;
-  font:13px monospace;background:#1b1d2a;color:#f0e6b8;border:2px solid #f0c040;padding:8px 12px;
+  font:13px monospace;background:#14100b;color:#f7ead2;border:2px solid #ffb13d;padding:8px 12px;
   display:flex;gap:8px;align-items:center;max-width:calc(100% - 16px);box-sizing:border-box;
   flex-wrap:wrap}
 .ao-update-banner[hidden]{display:none}

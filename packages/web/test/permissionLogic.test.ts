@@ -5,7 +5,8 @@ import {
   reduce,
   type Session,
 } from '@agents-office/shared';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { setLocale } from '../src/i18n/i18n';
 import { hudCounts, hudText } from '../src/ui/hudLogic';
 import {
   applyRequested,
@@ -47,6 +48,8 @@ function officeModel(): OfficeModel {
   });
   return model;
 }
+
+beforeEach(() => setLocale('en'));
 
 describe('queue', () => {
   it('sorts oldest first with the id as tie-break', () => {

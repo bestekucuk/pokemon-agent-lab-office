@@ -2,7 +2,7 @@ import type Phaser from 'phaser';
 import { logicalSizeOf } from '../renderScale';
 import { SKIN_KEYS } from '../skin';
 import { DIALOG_LINES, type DialogPage, pageLength, revealLines } from './dialogContent';
-import { drawPanel, PAPER_PANEL } from './panel';
+import { DIALOG_PANEL, drawPanel } from './panel';
 import type { UiOverlay } from './uiOverlay';
 
 export const DIALOG_DEPTH = 2000;
@@ -15,11 +15,11 @@ const LINE_HEIGHT = 12;
 /** Milliseconds per revealed character. */
 const TYPE_MS = 22;
 const BLINK_MS = 320;
-const INK = 0x1a1d27;
-const ACCENT = 0xf2c94c;
+const INK = 0xfbf1de;
+const ACCENT = 0xffb13d;
 
 /**
- * Dialog box at the bottom of the screen: a paper card with typewriter text and a blinking arrow
+ * Dialog box at the bottom of the screen: a dark card with typewriter text and a blinking arrow
  * when the page is complete. Pages come from `dialogContent`.
  */
 export class DialogBox {
@@ -36,12 +36,12 @@ export class DialogBox {
 
   constructor(scene: Phaser.Scene, ui: UiOverlay) {
     this.box = scene.add.graphics();
-    // Shadow, ink border and paper; a gold accent bar on the left and a thin rule at the bottom.
-    drawPanel(this.box, 0, 0, BOX_WIDTH, BOX_HEIGHT, PAPER_PANEL);
-    this.box.fillStyle(0x05070f, 0.2).fillRect(2, BOX_HEIGHT, BOX_WIDTH - 4, 2);
+    // Shadow, orange border and dark card; an orange accent bar on the left and a thin rule at the bottom.
+    drawPanel(this.box, 0, 0, BOX_WIDTH, BOX_HEIGHT, DIALOG_PANEL);
+    this.box.fillStyle(0x050302, 0.2).fillRect(2, BOX_HEIGHT, BOX_WIDTH - 4, 2);
     this.box.fillStyle(ACCENT, 1).fillRect(4, 5, 3, BOX_HEIGHT - 10);
-    this.box.fillStyle(0xc89b24, 1).fillRect(4, BOX_HEIGHT - 6, 3, 1);
-    this.box.fillStyle(0xe4e0d6, 1).fillRect(TEXT_X, BOX_HEIGHT - 6, BOX_WIDTH - TEXT_X - 10, 1);
+    this.box.fillStyle(0xffb13d, 1).fillRect(4, BOX_HEIGHT - 6, 3, 1);
+    this.box.fillStyle(0x3a2b18, 1).fillRect(TEXT_X, BOX_HEIGHT - 6, BOX_WIDTH - TEXT_X - 10, 1);
     for (let i = 0; i < DIALOG_LINES; i += 1) {
       this.lines.push(
         scene.add.bitmapText(TEXT_X, TEXT_Y + i * LINE_HEIGHT, SKIN_KEYS.font, '').setTint(INK),
@@ -49,7 +49,7 @@ export class DialogBox {
     }
     this.arrow = scene.add
       .bitmapText(BOX_WIDTH - 16, BOX_HEIGHT - 17, SKIN_KEYS.font, '▼')
-      .setTint(0xc89b24);
+      .setTint(0xffb13d);
     this.container = scene.add
       .container(0, 0, [this.box, ...this.lines, this.arrow])
       .setScrollFactor(0)

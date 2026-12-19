@@ -1,0 +1,205 @@
+{
+  "name": "Görsel Laboratuvar",
+  "version": 1,
+  "tileSize": 16,
+  "tileset": {
+    "image": "tileset.png",
+    "columns": 8,
+    "tiles": {
+      "floor": 0,
+      "wall": 1,
+      "door": 2,
+      "desk": 3,
+      "chair": 4,
+      "computer": 5,
+      "server-rack": 6,
+      "phone": 7,
+      "window": 8,
+      "plant": 9,
+      "sign": 10,
+      "board": 11,
+      "floor-b": 12,
+      "hall": 13,
+      "tile": 14,
+      "wall-cap": 15,
+      "whiteboard": 16,
+      "poster": 17,
+      "clock": 18,
+      "plant-tall": 19,
+      "bookshelf": 20,
+      "sofa-l": 21,
+      "sofa-r": 22,
+      "coffee": 23,
+      "cooler": 24,
+      "printer": 25,
+      "table": 26,
+      "counter": 27,
+      "lamp": 28,
+      "wood": 29,
+      "wood-b": 30,
+      "wall-side-l": 31,
+      "wall-side-r": 32,
+      "wall-bottom": 33,
+      "wall-corner-tl": 34,
+      "wall-corner-tr": 35,
+      "wall-top": 36,
+      "wall-mid": 37,
+      "window-top": 38
+    }
+  },
+  "characters": {
+    "frame": {
+      "width": 24,
+      "height": 32
+    },
+    "columns": 6,
+    "walk": {
+      "down": [0, 1, 2],
+      "left": [6, 7, 8],
+      "right": [12, 13, 14],
+      "up": [18, 19, 20]
+    },
+    "idle": {
+      "down": [3, 4],
+      "left": [9, 10],
+      "right": [15, 16],
+      "up": [21, 22]
+    },
+    "poses": {
+      "sit-type": 24,
+      "sit-type-b": 25,
+      "sit-type-c": 26,
+      "read": 27,
+      "read-b": 28,
+      "phone": 29,
+      "sleep": 30,
+      "sleep-b": 31,
+      "celebrate": 32,
+      "celebrate-b": 33
+    },
+    "head": {
+      "top": 3,
+      "seatedTop": 9
+    },
+    "baseColors": {
+      "skin": "#ff00ff",
+      "skinShade": "#b800b8",
+      "skinLight": "#ff80ff",
+      "hair": "#ff0080",
+      "hairShade": "#a8005a",
+      "hairLight": "#ff80bf",
+      "shirt": "#00ffff",
+      "shirtShade": "#00a0a0",
+      "shirtLight": "#80ffff",
+      "pants": "#80ff00",
+      "pantsShade": "#489000",
+      "pantsLight": "#c0ff80"
+    },
+    "palettes": {
+      "skin": ["#ffffff"],
+      "hair": ["#ffc24a", "#ff6f7d", "#63cf4f", "#4fd3df", "#b18cf0"],
+      "shirt": [
+        "#3f7fc4",
+        "#8cc9e6",
+        "#3fae9c",
+        "#8a6fd0",
+        "#6cae55",
+        "#ee9a45",
+        "#e884ae",
+        "#5566b0"
+      ],
+      "pants": ["#3a4052"]
+    },
+    "body": "characters/body.png",
+    "hair": [
+      "characters/anten-0.png",
+      "characters/anten-1.png",
+      "characters/anten-2.png",
+      "characters/anten-3.png",
+      "characters/anten-4.png"
+    ],
+    "outfit": {
+      "tech-lead": "characters/govde-tech-lead.png",
+      "developer": "characters/govde-developer.png",
+      "architect": "characters/govde-architect.png",
+      "support": "characters/govde-support.png",
+      "analyst": "characters/govde-analyst.png",
+      "qa": "characters/govde-qa.png"
+    },
+    "accessory": {
+      "tech-lead": "characters/esya-tech-lead.png",
+      "developer": "characters/esya-developer.png",
+      "architect": "characters/esya-architect.png",
+      "support": "characters/esya-support.png",
+      "analyst": "characters/esya-analyst.png",
+      "qa": "characters/esya-qa.png"
+    }
+  },
+  "font": {
+    "image": "font/pixel.png",
+    "data": "font/pixel.fnt"
+  },
+  "fontSmall": {
+    "image": "font/tiny.png",
+    "data": "font/tiny.fnt"
+  },
+  "fontLabel": {
+    "image": "font/label.png",
+    "data": "font/label.fnt"
+  },
+  "picture": {
+    "image": "zemin.png",
+    "width": 48,
+    "height": 32,
+    "blocked": [
+      [0, 0, 48, 4],
+      [0, 4, 1, 16],
+      [47, 4, 1, 16],
+      [1, 4, 3, 3],
+      [4, 4, 7, 2],
+      [12, 4, 8, 3],
+      [12, 7, 3, 2],
+      [27, 4, 5, 2],
+      [32, 4, 5, 2],
+      [38, 4, 9, 2],
+      [2, 9, 7, 4],
+      [39, 9, 7, 4],
+      [27, 8, 8, 4],
+      [35, 8, 2, 3],
+      [12, 9, 3, 3],
+      [11, 12, 3, 5],
+      [11, 17, 4, 5],
+      [14, 18, 5, 5],
+      [28, 16, 9, 6],
+      [32, 22, 3, 1],
+      [10, 22, 3, 5],
+      [13, 23, 8, 5],
+      [27, 22, 5, 6],
+      [32, 23, 3, 5],
+      [0, 26, 4, 5],
+      [44, 26, 4, 5]
+    ],
+    "seats": [
+      [15, 7],
+      [42, 13],
+      [5, 13],
+      [29, 12],
+      [33, 12],
+      [15, 28],
+      [29, 28],
+      [18, 28],
+      [32, 28],
+      [8, 6],
+      [42, 6],
+      [35, 22],
+      [12, 27],
+      [29, 6],
+      [34, 6]
+    ],
+    "entrance": [24, 29],
+    "spawn": [23, 13],
+    "trophies": [22, 4],
+    "window": [37, 6]
+  },
+  "actors": "actors.json"
+}

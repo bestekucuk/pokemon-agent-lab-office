@@ -14,3 +14,12 @@ e2e/.artifacts/
 packages/desktop/build/
 packages/desktop/release/
 .vercel/
+# Kendi kullanım geçmişin (görev başlıklarını içerir)
+token-panosu/history.jsonl
+
+# Kişisel dosyalar: arka plan görselin, ekran görüntülerin, ortam değişkenlerin
+skins/gorsel-lab/zemin.png
+lab-ekran*.png
+.env
+.env.*
+!.env.example

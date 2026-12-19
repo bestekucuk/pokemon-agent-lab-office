@@ -7,12 +7,27 @@ const mix = (a: number, b: number, t: number): number => {
 };
 const css = (color: number): string => `#${color.toString(16).padStart(6, '0')}`;
 
+/** Carpet colors as 0xRRGGBB. */
+export interface RugColors {
+  rug: number;
+  lobby: number;
+  trim: number;
+}
+const DEFAULT_RUGS: RugColors = { rug: 0x211a12, lobby: 0x1c1610, trim: 0xffb13d };
+
+/** Carpet colors of a skin's `theme` (`#rrggbb`), or the default black and orange. */
+export function rugColors(theme?: { rug: string; lobby: string; trim: string }): RugColors {
+  if (!theme) return DEFAULT_RUGS;
+  const num = (color: string): number => Number.parseInt(color.slice(1), 16);
+  return { rug: num(theme.rug), lobby: num(theme.lobby), trim: num(theme.trim) };
+}
+
 export const rugKey = (kind: string, w: number, h: number, accent: number): string =>
   `rug:${kind}:${w}x${h}:${accent.toString(16)}`;
 
 /**
- * Draws (once) a rug texture of `w`x`h` pixels. Room rugs are a calm carpet barely tinted by the
- * room's accent, with a slim accent border; the lobby rug is deep slate with a warm gold trim.
+ * Draws (once) a rug texture of `w`x`h` pixels. Room rugs are a near-black carpet barely tinted by the
+ * room's accent, with a slim accent border; the lobby rug is black with an orange trim.
  * Returns its key.
  */
 export function ensureRugTexture(
@@ -21,6 +36,7 @@ export function ensureRugTexture(
   w: number,
   h: number,
   accent: number,
+  colors: RugColors = DEFAULT_RUGS,
 ): string {
   const key = rugKey(kind, w, h, accent);
   if (textures.exists(key)) return key;
@@ -28,10 +44,10 @@ export function ensureRugTexture(
   if (!texture) return key;
   const ctx = texture.getContext();
   const lobby = kind === 'lobby';
-  const base = lobby ? 0x6c7a96 : mix(0xc6cbd4, accent, 0.14);
-  const weave = lobby ? 0x7685a1 : mix(base, 0xffffff, 0.1);
-  const band = lobby ? 0x58657f : mix(base, accent, 0.45);
-  const line = lobby ? 0xe8d6a8 : mix(accent, 0xffffff, 0.45);
+  const base = lobby ? colors.lobby : mix(colors.rug, accent, 0.1);
+  const weave = lobby ? mix(colors.lobby, colors.trim, 0.06) : mix(base, accent, 0.12);
+  const band = lobby ? mix(colors.lobby, 0x000000, 0.35) : mix(base, accent, 0.45);
+  const line = lobby ? colors.trim : accent;
   const box = (x: number, y: number, bw: number, bh: number, color: number, alpha = 1) => {
     ctx.globalAlpha = alpha;
     ctx.fillStyle = css(color);
@@ -55,7 +71,7 @@ export function ensureRugTexture(
   box(w - 4, 3, 1, h - 6, line, lineAlpha);
   // Lift on the top edge, contact shade on the bottom one.
   box(2, 0, w - 4, 1, 0xffffff, 0.12);
-  box(1, h - 1, w - 2, 1, 0x0e1120, 0.25);
+  box(1, h - 1, w - 2, 1, 0x050302, 0.25);
   texture.refresh();
   return key;
 }
@@ -72,8 +88,8 @@ export function ensureVignette(
   if (!texture) return key;
   const ctx = texture.getContext();
   const gradient = ctx.createRadialGradient(w / 2, h / 2, h * 0.55, w / 2, h / 2, w * 0.7);
-  gradient.addColorStop(0, 'rgba(10,12,28,0)');
-  gradient.addColorStop(1, 'rgba(10,12,28,0.32)');
+  gradient.addColorStop(0, 'rgba(6,4,2,0)');
+  gradient.addColorStop(1, 'rgba(6,4,2,0.32)');
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, w, h);
   texture.refresh();
@@ -155,7 +171,7 @@ export function ensureShadow(textures: Phaser.Textures.TextureManager): string {
     [1, 4, 12],
     [3, 5, 8],
   ] as const;
-  ctx.fillStyle = 'rgba(10,12,28,0.32)';
+  ctx.fillStyle = 'rgba(6,4,2,0.32)';
   for (const [x, y, w] of ring) ctx.fillRect(x, y, w, 1);
   texture.refresh();
   return SHADOW_KEY;

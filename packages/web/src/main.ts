@@ -1,15 +1,22 @@
 import type { ManagedSessionInfo } from '@agents-office/shared';
 import Phaser from 'phaser';
 import { installDebugState } from './debug/debugState';
-import { initLocale } from './i18n/i18n';
+import { initLocale, t } from './i18n/i18n';
 import { startDemo } from './net/demo';
+import { startDemoUsage } from './net/demoUsage';
 import { OfficeClient } from './net/officeClient';
+import { startUsageFeed } from './net/usageFeed';
 import { REGISTRY_RENDER_SCALE } from './renderScale';
 import { applyResizePipeline } from './resizePipeline';
 import { canvasCssSize, type Viewport, viewportForArea } from './scale';
 import { BootScene, EVENT_SCENE_READY, REGISTRY_START_SCENE } from './scenes/BootScene';
 import { CharactersDebugScene, DEBUG_CHARACTERS_SCENE } from './scenes/CharactersDebugScene';
-import { OfficeScene, REGISTRY_CLIENT } from './scenes/OfficeScene';
+import {
+  CHARACTER_CLICK_EVENT,
+  type CharacterClick,
+  OfficeScene,
+  REGISTRY_CLIENT,
+} from './scenes/OfficeScene';
 import { boardBridgeOf } from './ui/boardLogic';
 import { mountBoardOverlay } from './ui/boardOverlay';
 import { mountBrowserApprovalCard } from './ui/browserApprovalCard';
@@ -30,6 +37,8 @@ import { mountSpawnApprovalCard } from './ui/spawnApprovalCard';
 import { browserApprovalBridgeOf, spawnApprovalBridgeOf } from './ui/spawnApprovalLogic';
 import { mountTerminalPanel } from './ui/terminalPanel';
 import { browserBridgeOf, terminalBridgeOf } from './ui/terminalTabs';
+import { characterLooks } from './ui/tokens/characterLooks';
+import { mountTokenBoard } from './ui/tokens/tokenBoard';
 import { mountUpdateBanner } from './ui/updateBanner';
 import { updaterBridgeOf } from './ui/updateLogic';
 import { mountZoomControls } from './ui/zoomControls';
@@ -38,6 +47,9 @@ import { REGISTRY_ACTIVE_TERMINAL, TERMINAL_ACTIVE_EVENT } from './zoom';
 
 const locale = initLocale();
 document.documentElement.lang = locale;
+document.title = t('app.title');
+const splashTitle = document.querySelector('#splash h1');
+if (splashTitle) splashTitle.textContent = t('app.title');
 installScrollbars();
 const query = new URLSearchParams(window.location.search);
 const debugCharacters = query.get('debug') === 'characters';
@@ -62,13 +74,18 @@ const viewportNow = (): Viewport => {
     window.devicePixelRatio,
   );
 };
+// The token board takes its place on the right before the lab is measured for the first time.
+const looks = characterLooks(() => game);
+const tokenBoard = debugCharacters
+  ? undefined
+  : mountTokenBoard({ getModel: () => client.getModel(), lookOf: looks.of });
 const initial = viewportNow();
 const game = new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'game',
   width: initial.width * initial.renderScale,
   height: initial.height * initial.renderScale,
-  backgroundColor: '#0d1020',
+  backgroundColor: '#0a0806',
   pixelArt: true,
   roundPixels: true,
   antialias: false,
@@ -160,6 +177,20 @@ game.canvas.addEventListener(
 );
 
 mountZoomControls(game, gameParent);
+
+if (tokenBoard) {
+  game.events.on(CHARACTER_CLICK_EVENT, (click: CharacterClick) => {
+    tokenBoard.open(
+      'id' in click
+        ? { kind: 'actor', id: click.id }
+        : { kind: 'idle', look: looks.creature(click.idle.sprite) },
+    );
+  });
+  game.events.once(EVENT_SCENE_READY, () => tokenBoard.looksReady());
+  client.on('model', () => tokenBoard.refresh());
+  if (demo) startDemoUsage(client, (report) => tokenBoard.setReport(report));
+  else startUsageFeed((report) => tokenBoard.setReport(report));
+}
 
 if (demo) startDemo(client);
 else if (!debugCharacters) client.start();

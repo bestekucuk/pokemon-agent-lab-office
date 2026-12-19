@@ -4,12 +4,12 @@
  * Only colors and thickness change, so panel layouts are untouched.
  */
 export const SCROLLBAR_CSS = `
-*{scrollbar-width:thin;scrollbar-color:#2a2d44 transparent}
+*{scrollbar-width:thin;scrollbar-color:#2a2015 transparent}
 *::-webkit-scrollbar{width:8px;height:8px;background:transparent}
 *::-webkit-scrollbar-track{background:transparent}
-*::-webkit-scrollbar-thumb{background:#2a2d44;border-radius:4px}
-*::-webkit-scrollbar-thumb:hover{background:#3a3f5c}
-*::-webkit-scrollbar-thumb:active{background:#f0c040}
+*::-webkit-scrollbar-thumb{background:#2a2015;border-radius:4px}
+*::-webkit-scrollbar-thumb:hover{background:#4a3820}
+*::-webkit-scrollbar-thumb:active{background:#ffb13d}
 *::-webkit-scrollbar-corner{background:transparent}
 `;
 

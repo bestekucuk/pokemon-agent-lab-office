@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { spriteKeys } from '../characters/actors';
 import {
   type LoadedSkin,
   loadSkinManifest,
@@ -28,7 +29,10 @@ export class BootScene extends Phaser.Scene {
     let loaded = await loadSkinManifest();
     if (loaded.warning) this.registry.set(REGISTRY_SKIN_WARNING, loaded.warning);
 
-    const failed = await this.loadAssets(loaded);
+    const { skin, baseUrl } = loaded;
+    // A missing picture is not fatal: the lab draws a plain floor instead (see plainLab.ts).
+    const pictureUrl = skin.picture && `${baseUrl}${skin.picture.image}`;
+    const failed = (await this.loadAssets(loaded)).filter((url) => url !== pictureUrl);
     if (failed.length > 0 && loaded.source === 'external') {
       this.registry.set(
         REGISTRY_SKIN_WARNING,
@@ -39,6 +43,10 @@ export class BootScene extends Phaser.Scene {
       await this.loadAssets(loaded);
     }
     registerPropFrames(this.textures, loaded.skin);
+    // The tags of the sheets become global animations (`professor-walk-down`...).
+    for (const sprite of loaded.actors ? spriteKeys(loaded.actors) : []) {
+      this.anims.createFromAseprite(SKIN_KEYS.actor(sprite));
+    }
     this.registry.set(REGISTRY_SKIN, loaded);
     this.scene.start(
       (this.registry.get(REGISTRY_START_SCENE) as string | undefined) ?? 'OfficeScene',
@@ -46,10 +54,10 @@ export class BootScene extends Phaser.Scene {
   }
 
   /** Queues the skin assets and resolves with the files that failed. */
-  private loadAssets({ skin, baseUrl }: LoadedSkin): Promise<string[]> {
+  private loadAssets({ skin, baseUrl, actors }: LoadedSkin): Promise<string[]> {
     return new Promise((resolve) => {
       const failed: string[] = [];
-      for (const asset of planSkinAssets(skin, baseUrl)) {
+      for (const asset of planSkinAssets(skin, baseUrl, actors)) {
         if (asset.type === 'spritesheet') {
           this.load.spritesheet(asset.key, asset.url, {
             frameWidth: asset.frameWidth,
@@ -57,6 +65,8 @@ export class BootScene extends Phaser.Scene {
           });
         } else if (asset.type === 'image') {
           this.load.image(asset.key, asset.url);
+        } else if (asset.type === 'aseprite') {
+          this.load.aseprite(asset.key, asset.url, asset.dataUrl);
         } else {
           this.load.bitmapFont(asset.key, asset.url, asset.dataUrl);
         }

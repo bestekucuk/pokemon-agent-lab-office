@@ -1,0 +1,7 @@
+{
+  "_not": "Token cinsinden, isteğe bağlı sınırlar. Yalnızca enerji çubuğunun rengini ve uyarıyı belirler; hiçbir ajan durdurulmaz. leadTask: ana ajan / görev, agentTask: alt ajan / görev, session: oturum, day: gün. Bir satırı silersen o bütçe kalkar.",
+  "leadTask": 5000000,
+  "agentTask": 1000000,
+  "session": 60000000,
+  "day": 150000000
+}

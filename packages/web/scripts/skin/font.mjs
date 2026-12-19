@@ -68,6 +68,9 @@ const ACCENTS = {
   grave: ['.#...', '..#..'],
   circumflex: ['..#..', '.#.#.'],
   tilde: ['.##.#', '#..#.'],
+  umlaut: ['.#.#.', '.....'],
+  dot: ['..#..', '.....'],
+  breve: ['.#.#.', '..#..'],
 };
 /** char -> [base glyph, accent | 'cedilla'] */
 const ACCENTED = {
@@ -83,6 +86,11 @@ const ACCENTED = {
   Õ: ['O', 'tilde'],
   Ú: ['U', 'acute'],
   Ç: ['C', 'cedilla'],
+  Ş: ['S', 'cedilla'],
+  Ğ: ['G', 'breve'],
+  İ: ['I', 'dot'],
+  Ö: ['O', 'umlaut'],
+  Ü: ['U', 'umlaut'],
 };
 /** Lowercase glyphs: 7 rows (ascenders in the first two) plus up to 2 descender rows. */
 const LOWER = {
@@ -128,6 +136,10 @@ const LOWER_ACCENTED = {
   õ: ['o', 'tilde'],
   ú: ['u', 'acute'],
   ç: ['c', 'cedilla'],
+  ş: ['s', 'cedilla'],
+  ğ: ['g', 'breve'],
+  ö: ['o', 'umlaut'],
+  ü: ['u', 'umlaut'],
 };
 const CELL_W = 8;
 const CELL_H = 13;
@@ -376,6 +388,10 @@ const LABEL_ACCENTED = {
   ô: ['o', '.#.'],
   õ: ['o', '##.'],
   ú: ['u', '..#'],
+  ğ: ['g', '##.'],
+  ö: ['o', '#.#'],
+  ü: ['u', '#.#'],
+  ı: ['i', '.'],
 };
 const LABEL_LINE_HEIGHT = 9;
 
@@ -392,6 +408,9 @@ export function makeLabelFont() {
     add(ch, rows.join('/'), accent);
   }
   add('ç', `${LABEL_LOWER.c}/.#.`);
+  add('ş', `${LABEL_LOWER.s}/.#.`);
+  add('Ç', `${LABEL_UPPER.C}/.#..`);
+  add('Ş', `${LABEL_UPPER.S}/.#..`);
   // Capitals with accents fall back to the plain letter (no room above the cap line).
   for (const [ch, plain] of Object.entries({
     Á: 'A',
@@ -405,7 +424,6 @@ export function makeLabelFont() {
     Ô: 'O',
     Õ: 'O',
     Ú: 'U',
-    Ç: 'C',
   })) {
     add(ch, LABEL_UPPER[plain]);
   }

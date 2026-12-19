@@ -96,7 +96,7 @@ function ensureWindowTexture(textures: Phaser.Textures.TextureManager): void {
     const t = y / (h - 1);
     const half = 6 + t * 9;
     const alpha = 0.2 * (1 - t) ** 1.4;
-    ctx.fillStyle = `rgba(255,248,226,${alpha.toFixed(3)})`;
+    ctx.fillStyle = `rgba(255,186,96,${alpha.toFixed(3)})`;
     ctx.fillRect(Math.round(w / 2 - half), y, Math.round(half * 2), 1);
   }
   texture.refresh();
@@ -124,10 +124,10 @@ export class Lighting {
   ) {
     this.offsets = props ? OFFSETS.props : OFFSETS.tiles;
     ensureWindowTexture(scene.textures);
-    ensureGlowTexture(scene.textures, LAMP_KEY, 44, 36, '255,214,150', 0.28);
+    ensureGlowTexture(scene.textures, LAMP_KEY, 44, 36, '255,177,80', 0.36);
     // White, tinted per screen with the color of what it shows.
     ensureGlowTexture(scene.textures, SCREEN_KEY, 24, 18, '255,255,255', 0.42);
-    ensureGlowTexture(scene.textures, CEILING_KEY, 120, 76, '255,246,226', 0.09);
+    ensureGlowTexture(scene.textures, CEILING_KEY, 120, 76, '255,190,110', 0.11);
     ensureParticleTextures(scene.textures);
     this.shadows = scene.add.graphics().setDepth(LIGHT_DEPTH.shadow);
   }
@@ -142,12 +142,12 @@ export class Lighting {
         const above = at(walls, x, y - 1);
         if (above && !TOP_ONLY_WALLS.has(above)) {
           WALL_SHADOW.forEach((alpha, i) => {
-            g.fillStyle(0x0e1120, alpha).fillRect(x * TILE, y * TILE + i, TILE, 1);
+            g.fillStyle(0x050302, alpha).fillRect(x * TILE, y * TILE + i, TILE, 1);
           });
         }
         if (at(walls, x - 1, y) === 'wall-cap') {
           SIDE_SHADOW.forEach((alpha, i) => {
-            g.fillStyle(0x0e1120, alpha).fillRect(x * TILE + i, y * TILE, 1, TILE);
+            g.fillStyle(0x050302, alpha).fillRect(x * TILE + i, y * TILE, 1, TILE);
           });
         }
       }

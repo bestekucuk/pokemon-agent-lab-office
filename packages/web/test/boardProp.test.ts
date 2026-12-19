@@ -54,6 +54,7 @@ describe('whiteboard prop', () => {
   });
 
   it('labels the hover with the explicit action', () => {
+    setLocale('en');
     expect(boardLabel()).toBe('Board — click to draw');
     setLocale('pt-BR');
     expect(boardLabel()).toBe('Quadro — clique para desenhar');

@@ -1,8 +1,9 @@
 import type Phaser from 'phaser';
+import { t } from '../i18n/i18n';
 import { SKIN_KEYS } from '../skin';
 import { DARK_PANEL, drawPanel } from '../ui/panel';
 import type { BuildingLayout } from './roomLayout';
-import { ensureRugTexture } from './rugs';
+import { ensureRugTexture, type RugColors, rugColors } from './rugs';
 
 const TILE = 16;
 export const DECOR_DEPTH = { rug: 1.5, lobbyText: 1.6, plaque: 5 } as const;
@@ -25,7 +26,10 @@ export class RoomDecor {
   private readonly plaques = new Map<string, Plaque>();
   private lobbyTitle: Phaser.GameObjects.BitmapText | undefined;
 
-  constructor(private readonly scene: Phaser.Scene) {}
+  constructor(
+    private readonly scene: Phaser.Scene,
+    private readonly colors: RugColors = rugColors(),
+  ) {}
 
   sync(layout: BuildingLayout, animate: boolean): void {
     this.syncRugs(layout, animate);
@@ -40,7 +44,14 @@ export class RoomDecor {
       const accent = layout.rooms.find((room) => room.id === zone.roomId)?.accent ?? 0;
       const key = `${zone.kind}:${zone.roomId ?? '-'}:${x},${y},${w},${h}`;
       wanted.add(key);
-      const texture = ensureRugTexture(this.scene.textures, zone.kind, w * TILE, h * TILE, accent);
+      const texture = ensureRugTexture(
+        this.scene.textures,
+        zone.kind,
+        w * TILE,
+        h * TILE,
+        accent,
+        this.colors,
+      );
       const existing = this.rugs.get(key);
       if (existing) {
         if (existing.texture.key !== texture) existing.setTexture(texture);
@@ -119,9 +130,9 @@ export class RoomDecor {
     if (!zone) return;
     if (!this.lobbyTitle) {
       this.lobbyTitle = this.scene.add
-        .bitmapText(0, 0, SKIN_KEYS.font, 'AGENTS OFFICE')
+        .bitmapText(0, 0, SKIN_KEYS.font, t('app.title'))
         .setOrigin(0.5, 0)
-        .setTint(0xf2d58a)
+        .setTint(this.colors.trim)
         .setDepth(DECOR_DEPTH.lobbyText);
     }
     this.lobbyTitle.setPosition(

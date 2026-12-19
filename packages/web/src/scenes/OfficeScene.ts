@@ -1,10 +1,13 @@
 import type { ManagedSessionInfo, OfficeModel } from '@agents-office/shared';
 import Phaser from 'phaser';
+import { PICTURE_SCALE } from '../characters/actors';
 import type { Appearance } from '../characters/appearance';
 import { CharacterController } from '../characters/characterController';
 import { CharacterFactory } from '../characters/characterFactory';
 import { type DebugState, installDebugState, updateDebugState } from '../debug/debugState';
+import { t } from '../i18n/i18n';
 import type { OfficeClient } from '../net/officeClient';
+import { containZoom, coverZoom, fitUserZoom, stepPictureZoom } from '../pictureZoom';
 import { PlayerAvatar } from '../player/player';
 import { DirectionInput, directionBetween } from '../player/playerMotion';
 import { logicalSizeOf, renderScaleOf } from '../renderScale';
@@ -54,10 +57,12 @@ import { DoorAnimator } from '../world/doors';
 import { groundRect } from '../world/groundLogic';
 import { LayoutInputBuilder } from '../world/layoutInput';
 import { Lighting } from '../world/lighting';
+import { layoutPicture } from '../world/pictureLayout';
+import { drawPlainLab } from '../world/plainLab';
 import { isWallProp, PROP_DEFS, type PropPlacement, propDepthBias } from '../world/props';
 import { RoomDecor } from '../world/roomDecor';
 import { type BuildingLayout, CHUNK, type Layer, layoutBuilding } from '../world/roomLayout';
-import { applyVignette, ensureVignette } from '../world/rugs';
+import { applyVignette, ensureVignette, rugColors } from '../world/rugs';
 import {
   REGISTRY_ACTIVE_TERMINAL,
   readStoredZoom,
@@ -73,9 +78,12 @@ import {
 } from '../zoom';
 import { EVENT_SCENE_READY, REGISTRY_SKIN, REGISTRY_SKIN_WARNING } from './BootScene';
 
+/** A character was clicked: `{ id }`, or `{ idle }` for a creature waiting for work. */
+export const CHARACTER_CLICK_EVENT = 'character-click';
+export type CharacterClick = { id: string } | { idle: { sprite: string; name: string } };
 export const REGISTRY_CLIENT = 'officeClient';
 
-const BACKGROUND = 0x0d1020;
+const BACKGROUND = 0x0a0806;
 const TILE = 16;
 const LAYER_NAMES = ['floor', 'walls', 'furniture'] as const;
 type LayerName = (typeof LAYER_NAMES)[number];
@@ -207,11 +215,12 @@ export class OfficeScene extends Phaser.Scene {
     this.client = this.registry.get(REGISTRY_CLIENT) as OfficeClient;
     this.cameras.main.setBackgroundColor(BACKGROUND);
 
-    this.skin = (this.registry.get(REGISTRY_SKIN) as LoadedSkin).skin;
+    const loaded = this.registry.get(REGISTRY_SKIN) as LoadedSkin;
+    this.skin = loaded.skin;
     this.propsActive = this.skin.props !== undefined && this.textures.exists(SKIN_KEYS.props);
 
     this.ui = new UiOverlay(this);
-    this.decor = new RoomDecor(this);
+    this.decor = new RoomDecor(this, rugColors(this.skin.theme));
     this.lighting = new Lighting(this, this.propsActive);
     this.screens = new DeskScreens(this);
     this.doors = new DoorAnimator(this, SKIN_KEYS.props, DEPTH.wallProps);
@@ -231,7 +240,7 @@ export class OfficeScene extends Phaser.Scene {
     if (warning) {
       this.warningText = this.add
         .bitmapText(4, height - 12, SKIN_KEYS.font, warning)
-        .setTint(0xe8c14a)
+        .setTint(0xffb13d)
         .setMaxWidth(width - 8)
         .setDepth(DEPTH.ui)
         .setScrollFactor(0);
@@ -253,9 +262,14 @@ export class OfficeScene extends Phaser.Scene {
     });
     this.factory = new CharacterFactory(this.textures, this.anims, this.skin);
     // A room whose characters are still walking out is kept alive; re-evaluate once one is gone.
-    this.controller = new CharacterController(this, this.factory, () => {
-      this.dirty = true;
-    });
+    this.controller = new CharacterController(
+      this,
+      this.factory,
+      () => {
+        this.dirty = true;
+      },
+      loaded.actors,
+    );
     const offEvent = this.client.on('event', (event) => this.controller.noteEvent(event));
     // Messages between agents: the sender walks to the recipient's desk (desktop shell only).
     const offComms = commsBridgeOf(window)?.onEvent((event) => this.controller.noteComm(event));
@@ -286,9 +300,10 @@ export class OfficeScene extends Phaser.Scene {
 
     this.setupInput();
     this.createGround();
+    this.createPicture();
     this.refreshLayout();
     this.built = true;
-    this.player = new PlayerAvatar(this, this.factory, this.layout.spawn);
+    this.player = new PlayerAvatar(this, this.factory, this.layout.spawn, loaded.actors?.player);
     const camera = this.cameras.main;
     camera.startFollow(this.player.sprite, true, FOLLOW_LERP, FOLLOW_LERP, 0, FOLLOW_OFFSET_Y);
     this.applyZoom(this.userZoom);
@@ -353,7 +368,8 @@ export class OfficeScene extends Phaser.Scene {
       // listener may run before the camera manager's), and only then is it re-centred.
       this.cameras.main.setSize(this.scale.width, this.scale.height);
       // The render scale may have changed with the window: the effective zoom depends on it.
-      this.setWorldZoom(this.userZoom * renderScaleOf(this));
+      this.userZoom = this.fitZoom(this.userZoom);
+      this.setWorldZoom(this.userZoom * this.baseZoom());
       this.centerCameraOnPlayer();
     }
     this.updateGround();
@@ -466,7 +482,32 @@ export class OfficeScene extends Phaser.Scene {
 
   private zoomBy(direction: ZoomDirection): void {
     if (this.overview) return;
-    this.applyZoom(stepZoomCrisp(this.userZoom, direction, renderScaleOf(this)));
+    this.applyZoom(
+      this.skin.picture
+        ? stepPictureZoom(this.userZoom, direction, this.baseZoom())
+        : stepZoomCrisp(this.userZoom, direction, renderScaleOf(this)),
+    );
+  }
+
+  /** World size of the skin's picture, when the whole office is one. */
+  private pictureSize(): { width: number; height: number } | undefined {
+    const { picture } = this.skin;
+    return picture && { width: picture.width * TILE, height: picture.height * TILE };
+  }
+
+  /** Canvas pixels per world pixel at user zoom 1: a picture then fills the whole window. */
+  private baseZoom(): number {
+    const picture = this.pictureSize();
+    return picture
+      ? coverZoom({ width: this.scale.width, height: this.scale.height }, picture)
+      : renderScaleOf(this);
+  }
+
+  /** The closest allowed user zoom: crisp, and never smaller than the window for a picture. */
+  private fitZoom(zoom: number): number {
+    return this.skin.picture
+      ? fitUserZoom(zoom, this.baseZoom())
+      : snapZoom(zoom, renderScaleOf(this));
   }
 
   /** Sets the main camera zoom (canvas pixels per texel) and the matching texture filter. */
@@ -479,18 +520,30 @@ export class OfficeScene extends Phaser.Scene {
       textureFilterFor(effective) === 'linear'
         ? Phaser.Textures.FilterMode.LINEAR
         : Phaser.Textures.FilterMode.NEAREST;
+    this.filterPicture(effective);
     if (mode === this.textureMode) return;
     this.textureMode = mode;
     for (const key of this.textures.getTextureKeys()) {
-      if (key.startsWith('__')) continue;
+      if (key.startsWith('__') || key === SKIN_KEYS.picture) continue;
       this.textures.get(key).setFilter(mode);
     }
   }
 
+  /** Hard pixels when the picture is enlarged; averaged only when it is drawn smaller than it is. */
+  private filterPicture(effective: number): void {
+    const size = this.pictureSize();
+    if (!size || !this.textures.exists(SKIN_KEYS.picture)) return;
+    const texture = this.textures.get(SKIN_KEYS.picture);
+    const enlarged = effective * size.width >= (texture.source[0]?.width ?? size.width);
+    texture.setFilter(
+      enlarged ? Phaser.Textures.FilterMode.NEAREST : Phaser.Textures.FilterMode.LINEAR,
+    );
+  }
+
   private applyZoom(zoom: number): void {
-    this.userZoom = snapZoom(zoom, renderScaleOf(this));
-    this.setWorldZoom(this.userZoom * renderScaleOf(this));
-    writeStoredZoom(zoom);
+    this.userZoom = this.fitZoom(zoom);
+    this.setWorldZoom(this.userZoom * this.baseZoom());
+    writeStoredZoom(this.skin.picture ? this.userZoom : zoom);
     this.publishZoom();
   }
 
@@ -499,7 +552,11 @@ export class OfficeScene extends Phaser.Scene {
     const debug = installDebugState();
     debug.zoom = this.userZoom;
     debug.overview = this.overview;
-    this.game.events.emit(ZOOM_CHANGED_EVENT, { zoom: this.userZoom, overview: this.overview });
+    this.game.events.emit(ZOOM_CHANGED_EVENT, {
+      zoom: this.userZoom,
+      overview: this.overview,
+      min: this.skin.picture ? 1 : undefined,
+    });
   }
 
   /** H / ?: the controls and legends overlay (not over the zoomed-out map). */
@@ -587,7 +644,7 @@ export class OfficeScene extends Phaser.Scene {
     }
     const opened = this.desktopActions()?.openTerminal(action.terminalId) ?? false;
     this.dialog.close();
-    if (!opened) this.showToast('TERMINAL FECHADO', 0xe8c14a);
+    if (!opened) this.showToast(t('toast.terminalClosed'), 0xffb13d);
   }
 
   /** The Hall of Fame mural hangs on the wall right above the lobby's `hall-of-fame` spot. */
@@ -604,6 +661,11 @@ export class OfficeScene extends Phaser.Scene {
     });
   }
 
+  /** How a character on screen looks (undefined when it is not here). */
+  characterLook(id: string): { sprite: string; name: string | undefined } | undefined {
+    return this.controller?.lookOf(id);
+  }
+
   private onPointer(pointer: Phaser.Input.Pointer): void {
     if (this.help.isOpen) {
       this.help.setOpen(false);
@@ -617,6 +679,12 @@ export class OfficeScene extends Phaser.Scene {
     // pointer.worldX/Y follow the topmost camera (the UI one, zoom 1): project through the main one.
     const world = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
     const target = this.controller.characterAtPoint(world.x, world.y);
+    const idle = target ? undefined : this.controller.idleAtPoint(world.x, world.y);
+    if (target) this.game.events.emit(CHARACTER_CLICK_EVENT, { id: target });
+    else if (idle)
+      this.game.events.emit(CHARACTER_CLICK_EVENT, {
+        idle: { sprite: idle.sprite, name: idle.name },
+      });
     const session = target ? this.client.getModel().sessions[target] : undefined;
     const board = target ? undefined : boardAtPoint(boardSpots(this.layout), world, TILE);
     const decision = decideClick({
@@ -632,7 +700,7 @@ export class OfficeScene extends Phaser.Scene {
     else if (target && decision === 'open-terminal' && session?.terminalId) {
       if (!desktop?.openTerminal(session.terminalId)) {
         this.openDialog(target);
-        this.showToast('TERMINAL FECHADO', 0xe8c14a);
+        this.showToast(t('toast.terminalClosed'), 0xffb13d);
       }
     } else if (target && decision === 'open-dialog') this.openDialog(target);
   }
@@ -663,7 +731,7 @@ export class OfficeScene extends Phaser.Scene {
           fontFamily: 'monospace',
           fontSize: '8px',
           color: '#ffffff',
-          backgroundColor: '#1d2433',
+          backgroundColor: '#14100b',
           padding: { x: 3, y: 2 },
         })
         .setOrigin(0.5, 1)
@@ -721,24 +789,24 @@ export class OfficeScene extends Phaser.Scene {
     const glow = this.add
       .graphics()
       .setDepth(depth)
-      .fillStyle(0xfff2b0, 1)
+      .fillStyle(0xffd08a, 1)
       .fillRect(left, top, width, height);
     const outline = this.add
       .graphics()
       .setDepth(depth)
-      .lineStyle(1, 0xfff2b0, 1)
+      .lineStyle(1, 0xffd08a, 1)
       .strokeRect(left + 0.5, top + 0.5, width - 1, height - 1)
       .setVisible(false);
     // Badge: a small speech bubble with a pencil, centred above the board (drawn at y = 0, bobbed by setY).
     const cx = left + width / 2;
     const by = top - 11;
     const badge = this.add.graphics().setDepth(depth + 0.1);
-    badge.fillStyle(0x1d2433, 1).fillRect(cx - 6, by, 12, 10);
+    badge.fillStyle(0x14100b, 1).fillRect(cx - 6, by, 12, 10);
     badge.fillRect(cx - 1, by + 10, 2, 2);
-    badge.lineStyle(1, 0xfff2b0, 1).strokeRect(cx - 5.5, by + 0.5, 11, 9);
-    badge.fillStyle(0xfff2b0, 1);
+    badge.lineStyle(1, 0xffd08a, 1).strokeRect(cx - 5.5, by + 0.5, 11, 9);
+    badge.fillStyle(0xffd08a, 1);
     for (let i = 0; i < 5; i += 1) badge.fillRect(cx - 3 + i, by + 7 - i, 2, 1);
-    badge.fillStyle(0xe8c14a, 1).fillRect(cx + 1, by + 2, 2, 1);
+    badge.fillStyle(0xffb13d, 1).fillRect(cx + 1, by + 2, 2, 1);
     return { badge, glow, outline };
   }
 
@@ -774,7 +842,7 @@ export class OfficeScene extends Phaser.Scene {
   private setBoardHighlight(board: BoardOpenRequest, on: boolean): void {
     const image = this.props.get(`whiteboard@${board.x},${board.y}`);
     if (!image) return;
-    if (on) image.setTint(0xfff2b0);
+    if (on) image.setTint(0xffd08a);
     else image.clearTint();
   }
 
@@ -847,7 +915,8 @@ export class OfficeScene extends Phaser.Scene {
     const key = JSON.stringify(input);
     if (key === this.layoutKey) return;
     this.layoutKey = key;
-    this.layout = layoutBuilding(input);
+    const { picture } = this.skin;
+    this.layout = picture ? layoutPicture(input, picture) : layoutBuilding(input);
     this.applyLayout(this.layout);
   }
 
@@ -976,14 +1045,15 @@ export class OfficeScene extends Phaser.Scene {
 
     this.syncProps(layout);
     this.decor.sync(layout, this.built);
-    this.lighting.sync(layout);
+    // A picture already has its light painted in.
+    if (!this.skin.picture) this.lighting.sync(layout);
     this.screens.sync(layout, this.propsActive ? this.skin.props?.frames : undefined);
     this.doors.sync(layout, this.propsActive ? this.skin.props?.frames : undefined);
 
     const rooms = new Set(layout.rooms.map((room) => room.id));
     if (this.built) {
       const fresh = layout.rooms.filter((room) => !this.knownRooms.has(room.id)).pop();
-      if (fresh) this.showToast(`NOVA SALA  ${fresh.name}`, fresh.accent);
+      if (fresh) this.showToast(t('toast.newRoom', { name: fresh.name }), fresh.accent);
     }
     this.knownRooms = rooms;
 
@@ -1068,7 +1138,8 @@ export class OfficeScene extends Phaser.Scene {
       camera.stopFollow();
       this.fitOverview();
     } else {
-      this.setWorldZoom(this.userZoom * renderScaleOf(this));
+      this.userZoom = this.fitZoom(this.userZoom);
+      this.setWorldZoom(this.userZoom * this.baseZoom());
       this.setCameraBounds();
       camera.startFollow(this.player.sprite, true, FOLLOW_LERP, FOLLOW_LERP, 0, FOLLOW_OFFSET_Y);
       this.centerCameraOnPlayer();
@@ -1084,6 +1155,12 @@ export class OfficeScene extends Phaser.Scene {
   private setCameraBounds(): void {
     const { width, height } = this.layout;
     const camera = this.cameras.main;
+    const picture = this.pictureSize();
+    if (picture) {
+      // The picture always covers the view, so nothing outside it is ever shown.
+      camera.setBounds(0, 0, picture.width, picture.height);
+      return;
+    }
     // From the logical size and the user zoom, not `camera.displayWidth`: the camera may not have
     // been resized yet when the scale manager's `resize` reaches the scene.
     const view = worldViewSize(logicalSizeOf(this), this.userZoom);
@@ -1116,7 +1193,7 @@ export class OfficeScene extends Phaser.Scene {
         TILE,
         TILE,
       );
-      context.fillStyle = `rgba(13, 16, 32, ${GROUND_SHADE})`;
+      context.fillStyle = `rgba(8, 6, 4, ${GROUND_SHADE})`;
       context.fillRect(0, 0, TILE, TILE);
       canvas.refresh();
     }
@@ -1128,6 +1205,27 @@ export class OfficeScene extends Phaser.Scene {
       this.ground = undefined;
       this.groundKey = '';
     });
+  }
+
+  /** The skin's finished picture, when it has one, instead of the tiled rooms. */
+  private createPicture(): void {
+    const { picture } = this.skin;
+    if (!picture) return;
+    if (!this.textures.exists(SKIN_KEYS.picture)) {
+      const gates = (this.registry.get(REGISTRY_SKIN) as LoadedSkin).actors?.gates ?? [];
+      drawPlainLab(
+        this,
+        picture,
+        gates.map(([x, y]) => ({ x: x / PICTURE_SCALE, y: y / PICTURE_SCALE })),
+        DEPTH.floor,
+      );
+      return;
+    }
+    this.add
+      .image(0, 0, SKIN_KEYS.picture)
+      .setOrigin(0)
+      .setDisplaySize(picture.width * TILE, picture.height * TILE)
+      .setDepth(DEPTH.floor);
   }
 
   /** Keeps the ground covering the building and the whole camera view (including the overview). */
@@ -1160,7 +1258,12 @@ export class OfficeScene extends Phaser.Scene {
       view.height / (this.layout.height * TILE),
       1,
     );
-    this.setWorldZoom(Math.max(0.125, Math.floor(fit * 8) / 8) * renderScaleOf(this));
+    const picture = this.pictureSize();
+    this.setWorldZoom(
+      picture
+        ? containZoom({ width: this.scale.width, height: this.scale.height }, picture)
+        : Math.max(0.125, Math.floor(fit * 8) / 8) * renderScaleOf(this),
+    );
     // The bounds would pin a view bigger than the building to its top-left corner.
     camera.removeBounds();
     camera.centerOn((this.layout.width * TILE) / 2, (this.layout.height * TILE) / 2);
@@ -1203,6 +1306,7 @@ export class OfficeScene extends Phaser.Scene {
       this.jumpTo(this.layout.spawn, 'down');
     }
     this.controller.setExternalBlockers(player.motion.occupiedTiles());
+    this.controller.setPlayerTag(player.tag);
     const pointer = this.input.activePointer;
     const world =
       pointer.wasTouch || this.overview
@@ -1236,6 +1340,8 @@ export class OfficeScene extends Phaser.Scene {
       connected: this.connected,
       model,
       characters: this.controller.debugCharacters(model),
+      idleCreatures: this.controller.idleCreatures(),
+      nameTags: this.controller.tagBoxes(),
       player: {
         x: Math.round(position.x * 100) / 100,
         y: Math.round(position.y * 100) / 100,

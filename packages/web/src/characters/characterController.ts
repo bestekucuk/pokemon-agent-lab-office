@@ -11,14 +11,29 @@ import type { DebugCharacter } from '../debug/debugState';
 import { t } from '../i18n/i18n';
 import type { Direction } from '../skin';
 import { SKIN_KEYS } from '../skin';
-import { actionLine, agentDisplayNames, prettyAgentType } from '../ui/identity';
+import { actionLine, agentDisplayNames, clip, NAME_MAX, prettyAgentType } from '../ui/identity';
 import type { ManagedLook } from '../ui/managedBinding';
 import { NameTag, ROLE_COLOR, STATUS_COLOR } from '../ui/nameTag';
+import { arrangeTags, type Box } from '../ui/tagLayout';
 import type { SeatedWorker } from '../world/deskScreens';
+import { GateEffects } from '../world/gateEffects';
 import { DOT_KEY, ensureParticleTextures, Z_KEY } from '../world/lighting';
 import { findPath } from '../world/pathfinding';
 import type { BuildingLayout, Desk, Tile } from '../world/roomLayout';
 import { ensureRing, ensureShadow, RING_KEY, SHADOW_KEY } from '../world/rugs';
+import {
+  ACTOR_BODY,
+  type ActorKind,
+  type Actors,
+  actorAnimation,
+  type CreatureHome,
+  creatureHomes,
+  gateTile,
+  LeadSprites,
+  lowestFree,
+  PICTURE_SCALE,
+  spriteForAgent,
+} from './actors';
 import { appearanceKey } from './appearance';
 import {
   type BalloonId,
@@ -43,18 +58,26 @@ import {
   type VisualState,
 } from './characterMachine';
 import { ConversationPoints, DeskAssignments, deskSpots } from './deskAssignment';
+import { IdleCreatures } from './idleCreatures';
 import { type Visit, VisitQueue } from './visits';
 
 const TILE = 16;
 /** Movement speed: 4 tiles per second, like the Pokemon games. */
 export const STEP_MS = 250;
 const FADE_MS = 400;
+/** How fast a tag moves out of the way, in pixels per ms. */
+const TAG_SPEED = 0.2;
 /** A blocked character looks for another route after this long... */
 const REPLAN_AFTER_MS = 500;
 /** ...and walks through whoever is in the way after this long (never deadlock). */
 const FORCE_AFTER_MS = 3000;
 /** Longest frame step the simulation accepts (a throttled background tab resumes with a big one). */
 const MAX_DELTA_MS = 250;
+/** Jump between the ball on the table and the floor in front of it. */
+const HOP_MS = 520;
+const HOP_HEIGHT = 18;
+/** A creature that jumped back stays this long inside its flash before it is gone. */
+const GATE_CLOSE_MS = 160;
 const SPRITE_DEPTH = 4;
 const BALLOON_DEPTH = 6;
 const TAG_DEPTH = 7;
@@ -67,6 +90,29 @@ const sameTile = (a: Tile, b: Tile): boolean => a.x === b.x && a.y === b.y;
 interface ResolvedGoal {
   tile: Tile;
   facing: Direction | undefined;
+}
+
+/** Where a creature comes from and goes back to. */
+interface Gate {
+  x: number;
+  y: number;
+  tile: Tile;
+  /** The creature's own waiting place: it starts on the floor. Otherwise it jumps out of a ball. */
+  home: boolean;
+}
+
+const hopTime = (gate: Gate): number => (gate.home ? 0 : HOP_MS);
+
+/** Ready-made sprite of a character (a skin with `actors.json`). */
+interface ActorLook {
+  kind: ActorKind;
+  sprite: string;
+  /** Name of a main session; number of a subagent among those of its type. */
+  name: string | undefined;
+  number: number;
+  agentType: string;
+  gate: Gate | undefined;
+  badge: Phaser.GameObjects.Container | undefined;
 }
 
 interface Character {
@@ -107,6 +153,9 @@ interface Character {
   lookKey: string;
   /** Turned towards the player during a dialog: keeps `facing` and the idle pose until it walks. */
   faceLock: boolean;
+  look: ActorLook | undefined;
+  /** Time left of the jump out of the ball (0: on the floor). */
+  hopMs: number;
 }
 
 const DIRECTION_OF: Record<string, Direction> = {
@@ -146,6 +195,8 @@ export class CharacterController {
   private focusTile: Tile | undefined;
   private pointer: { x: number; y: number } | undefined;
   private highlightId: string | undefined;
+  private expandedId: string | undefined;
+  private playerTag: NameTag | undefined;
   private activeLeadId: string | undefined;
   /** Four yellow silhouettes (2px) around the Tech Lead of the open terminal tab. */
   private readonly leadOutline: Phaser.GameObjects.Sprite[] = [];
@@ -159,18 +210,27 @@ export class CharacterController {
   private namesModel: OfficeModel | undefined;
   /** Next time (ms) each sleeping character lets out a "z". */
   private readonly nextZ = new Map<string, number>();
+  private readonly leadSprites: LeadSprites | undefined;
+  private readonly effects: GateEffects;
+  private readonly idle: IdleCreatures;
+  private nextGate = 0;
 
   constructor(
     private readonly scene: Phaser.Scene,
     private readonly factory: CharacterFactory,
     /** Called when a character is gone for good (the scene may drop a retained room). */
     private readonly onGone: () => void = () => {},
+    /** Ready-made sprites instead of the composed characters. */
+    private readonly actors?: Actors,
   ) {
+    this.leadSprites = actors && new LeadSprites(actors);
+    this.effects = new GateEffects(scene);
     createBalloonTextures(scene.textures);
     ensureShadow(scene.textures);
     ensureRing(scene.textures);
     ensureParticleTextures(scene.textures);
     this.smallFont = scene.cache.bitmapFont.exists(SKIN_KEYS.fontSmall);
+    this.idle = new IdleCreatures(scene, this.smallFont);
   }
 
   /**
@@ -180,6 +240,11 @@ export class CharacterController {
   setFocus(tile: Tile | undefined, pointer: { x: number; y: number } | undefined): void {
     this.focusTile = tile;
     this.pointer = pointer;
+  }
+
+  /** The player's own tag: the others make room for it. */
+  setPlayerTag(tag: NameTag): void {
+    this.playerTag = tag;
   }
 
   /** Characters with a permission request pending: they show the `!` balloon until it is answered. */
@@ -272,6 +337,22 @@ export class CharacterController {
       });
   }
 
+  /** Ready-made sprite (and name, for a main agent) of a character on screen. */
+  lookOf(id: string): { sprite: string; name: string | undefined } | undefined {
+    const look = this.chars.get(id)?.look;
+    return look && { sprite: look.sprite, name: this.managed.get(id)?.name ?? look.name };
+  }
+
+  /** The creature waiting for work under a world point. */
+  idleAtPoint(x: number, y: number): CreatureHome | undefined {
+    return this.idle.atPoint(x, y);
+  }
+
+  /** Creatures waiting for work (not agents). */
+  idleCreatures(): { sprite: string; tile: Tile }[] {
+    return this.idle.visible();
+  }
+
   debugCharacters(model: OfficeModel): DebugCharacter[] {
     return [...this.chars.values()]
       .filter((c) => c.spawned)
@@ -290,9 +371,55 @@ export class CharacterController {
           x: Math.round(x * 100) / 100,
           y: Math.round(y * 100) / 100,
           phase: c.visual.phase,
+          sprite: c.look?.sprite,
+          number: c.look?.number,
           activity: c.visual.activity,
         };
       });
+  }
+
+  /** Name tags on screen and where they are drawn (debug state). */
+  tagBoxes(): (Box & { id: string })[] {
+    const tags = [
+      ...[...this.chars.values()].map(({ id, tag }) => ({ id, tag })),
+      ...this.idle.tags(),
+    ];
+    return tags.flatMap(({ id, tag }) => (tag.drawn ? [{ id, ...tag.drawn }] : []));
+  }
+
+  /** Tags that would cover each other move apart; the one being looked at keeps its place. */
+  private spreadTags(dt: number): void {
+    const entries = [
+      ...[...this.chars.values()].map((c) => ({
+        id: c.id,
+        tag: c.tag,
+        priority: c.id === this.expandedId ? 3 : c.role === 'lead' ? 2 : 1,
+      })),
+      ...this.idle.tags().map(({ id, tag }) => ({ id, tag, priority: 0 })),
+    ];
+    const boxes = entries.flatMap(({ id, tag, priority }) => {
+      const box = tag.bounds;
+      return box ? [{ id, priority, keep: priority === 3, ...box }] : [];
+    });
+    const player = this.playerTag?.bounds;
+    const shifts = arrangeTags(boxes, player ? [player] : []);
+    for (const { id, tag } of entries) if (tag.bounds) tag.settle(shifts.get(id), dt * TAG_SPEED);
+  }
+
+  /** The character whose card is open: under the mouse or selected, else the nearest to the player. */
+  private lookedAt(): string | undefined {
+    const { pointer, focusTile: focus } = this;
+    const hovered = pointer && this.characterAtPoint(pointer.x, pointer.y);
+    if (hovered !== undefined) return hovered;
+    if (this.highlightId !== undefined && this.chars.has(this.highlightId)) return this.highlightId;
+    if (!focus) return undefined;
+    let best: { id: string; distance: number } | undefined;
+    for (const c of this.chars.values()) {
+      if (!c.spawned) continue;
+      const distance = Math.abs(c.tile.x - focus.x) + Math.abs(c.tile.y - focus.y);
+      if (distance <= 2 && (!best || distance < best.distance)) best = { id: c.id, distance };
+    }
+    return best?.id;
   }
 
   update(model: OfficeModel, layout: BuildingLayout, delta: number): void {
@@ -309,9 +436,21 @@ export class CharacterController {
       if (c.to) this.occupied.set(keyOf(c.to), c.id);
     }
 
+    this.expandedId = this.lookedAt();
     for (const c of [...this.chars.values()]) {
       this.tick(c, model, layout, dt);
     }
+    this.idle.update({
+      away: new Set(
+        [...this.chars.values()]
+          .filter((c) => c.spawned && c.look?.gate?.home)
+          .map((c) => c.look?.sprite ?? ''),
+      ),
+      tagsVisible: this.tagsVisible,
+      focus: this.focusTile,
+      pointer: this.pointer,
+    });
+    this.spreadTags(dt);
   }
 
   // --- player interaction ------------------------------------------------------------------
@@ -373,6 +512,7 @@ export class CharacterController {
   destroy(): void {
     for (const c of this.chars.values()) this.dispose(c);
     this.chars.clear();
+    this.idle.destroy();
     for (const s of this.leadOutline) s.destroy();
     this.leadOutline.length = 0;
     for (const s of this.highlight) s.destroy();
@@ -385,6 +525,7 @@ export class CharacterController {
   private setLayout(layout: BuildingLayout): void {
     this.layout = layout;
     this.desks.reconcile(layout.desks);
+    if (this.actors) this.idle.setHomes(creatureHomes(this.actors, layout.collision));
     // A regenerated layout can turn a tile under a character into furniture: step aside.
     for (const c of this.chars.values()) {
       if (!c.spawned || c.to || !layout.collision[c.tile.y]?.[c.tile.x]) continue;
@@ -441,6 +582,7 @@ export class CharacterController {
       spawnDepth: 0,
       tile: desk.tile,
       entering: false,
+      look: this.leadLook(session.id),
     });
     c.facing = desk.facing;
   }
@@ -450,6 +592,7 @@ export class CharacterController {
     if (roomId === undefined) return;
     const door = layout.doors.find((d) => d.roomId === roomId);
     const animate = this.live.has(agent.id) && door !== undefined;
+    const look = this.agentLook(agent.agentType, layout);
     const c = this.makeCharacter({
       id: agent.id,
       role: 'agent',
@@ -458,8 +601,9 @@ export class CharacterController {
       profession: agent.profession,
       parentAgentId: agent.parentAgentId,
       spawnDepth: agent.spawnDepth,
-      tile: door?.outside ?? layout.spawn,
+      tile: look?.gate?.tile ?? door?.outside ?? layout.spawn,
       entering: animate,
+      look,
     });
     if (!animate) {
       // Known from a snapshot: already at its desk.
@@ -467,6 +611,61 @@ export class CharacterController {
       c.tile = desk?.tile ?? layout.spawn;
       c.facing = desk?.facing ?? 'down';
     }
+  }
+
+  private leadLook(id: string): ActorLook | undefined {
+    const lead = this.leadSprites?.get(id);
+    if (!lead) return undefined;
+    return {
+      kind: 'human',
+      sprite: lead.sprite,
+      name: lead.name,
+      number: 1,
+      agentType: '',
+      gate: undefined,
+      badge: undefined,
+    };
+  }
+
+  private agentLook(agentType: string, layout: BuildingLayout): ActorLook | undefined {
+    const { actors } = this;
+    if (!actors) return undefined;
+    const taken = [...this.chars.values()]
+      .filter((c) => c.look?.kind === 'creature' && c.look.agentType === agentType)
+      .map((c) => c.look?.number ?? 1);
+    const sprite = spriteForAgent(actors, agentType);
+    return {
+      kind: 'creature',
+      sprite,
+      name: undefined,
+      number: lowestFree(taken),
+      agentType,
+      gate: this.homeGate(sprite) ?? this.ballGate(actors, layout),
+      badge: undefined,
+    };
+  }
+
+  /** The waiting creature itself goes to work, unless another subagent already took it. */
+  private homeGate(sprite: string): Gate | undefined {
+    const tile = this.idle.homeOf(sprite);
+    const taken = [...this.chars.values()].some(
+      (c) => c.look?.gate?.home && c.look.sprite === sprite,
+    );
+    if (!tile || taken) return undefined;
+    return {
+      x: tile.x * TILE + TILE / 2,
+      y: tile.y * TILE + TILE - ACTOR_BODY.creature.head / 2,
+      tile,
+      home: true,
+    };
+  }
+
+  /** The balls take turns. Their positions are pixels of the picture. */
+  private ballGate(actors: Actors, layout: BuildingLayout): Gate | undefined {
+    const [gx, gy] = actors.gates[this.nextGate++ % actors.gates.length] as [number, number];
+    const point = { x: gx / PICTURE_SCALE, y: gy / PICTURE_SCALE };
+    const tile = gateTile(point, layout.collision);
+    return tile && { ...point, tile, home: false };
   }
 
   private makeCharacter(init: {
@@ -479,24 +678,30 @@ export class CharacterController {
     spawnDepth: number;
     tile: Tile;
     entering: boolean;
+    look: ActorLook | undefined;
   }): Character {
     const managed = init.role === 'lead' ? this.managed.get(init.id) : undefined;
     const profession = managed?.profession ?? init.profession;
-    const { textureKey } = this.factory.get(init.id, profession, managed?.look);
+    const { look } = init;
+    const textureKey = look
+      ? SKIN_KEYS.actor(look.sprite)
+      : this.factory.get(init.id, profession, managed?.look).textureKey;
     const sprite = this.scene.add
       .sprite(0, 0, textureKey, 0)
-      .setOrigin(0.5, 1)
+      .setOrigin(0.5, look ? ACTOR_BODY[look.kind].feet : 1)
       .setDepth(SPRITE_DEPTH)
       .setVisible(!init.entering);
     const shadow = this.scene.add
       .image(0, 0, SHADOW_KEY)
       .setOrigin(0.5, 0.5)
       .setDepth(SPRITE_DEPTH - 0.5)
+      .setScale(look ? ACTOR_BODY[look.kind].shadow : 1)
       .setVisible(!init.entering);
     const ring = this.scene.add
       .image(0, 0, RING_KEY)
       .setOrigin(0.5, 0.5)
       .setDepth(SPRITE_DEPTH - 0.45)
+      .setScale(look ? ACTOR_BODY[look.kind].shadow : 1)
       .setVisible(false);
     const tag = new NameTag(this.scene, this.smallFont);
     tag.setVisible(false);
@@ -538,6 +743,8 @@ export class CharacterController {
       balloonId: undefined,
       status: undefined,
       faceLock: false,
+      look,
+      hopMs: 0,
     };
     this.chars.set(c.id, c);
     return c;
@@ -552,6 +759,8 @@ export class CharacterController {
     c.ring.destroy();
     this.nextZ.delete(c.id);
     c.tag.destroy();
+    c.look?.badge?.destroy();
+    this.leadSprites?.release(c.id);
     this.factory.release(c.id);
     this.desks.release(c.id);
   }
@@ -565,9 +774,20 @@ export class CharacterController {
 
   /** The name shown on a character's tag (the Tech Lead, or the subagent's numbered type). */
   displayName(id: string, model: OfficeModel): string {
-    if (model.sessions[id]) return this.managed.get(id)?.name ?? 'Tech Lead';
+    if (model.sessions[id]) {
+      return (
+        this.managed.get(id)?.name ??
+        this.chars.get(id)?.look?.name ??
+        t('dialog.profession.tech-lead')
+      );
+    }
     const agent = model.agents[id];
     if (!agent) return t('character.someone');
+    const look = this.chars.get(id)?.look;
+    if (look) {
+      const name = prettyAgentType(agent.agentType);
+      return look.number > 1 ? `${name} ${look.number}` : name;
+    }
     return this.namesOf(model).get(id) ?? prettyAgentType(agent.agentType);
   }
 
@@ -588,8 +808,8 @@ export class CharacterController {
       const managed = this.managed.get(c.id);
       c.tag.set({
         profession: managed?.profession ?? session.profession,
-        name: managed?.name ?? 'Tech Lead',
-        role: managed ? 'ELENCO' : 'LIDER',
+        name: managed?.name ?? c.look?.name ?? t('dialog.profession.tech-lead'),
+        role: managed ? t('identity.role.cast') : t('identity.role.lead'),
         detail: actionLine(
           session.status,
           session.currentTool,
@@ -603,7 +823,10 @@ export class CharacterController {
       if (!agent) return;
       c.tag.set({
         profession: agent.profession,
-        name: this.namesOf(model).get(agent.id) ?? prettyAgentType(agent.agentType),
+        // With ready-made sprites the number is on the creature's badge.
+        name: c.look
+          ? clip(prettyAgentType(agent.agentType), NAME_MAX)
+          : (this.namesOf(model).get(agent.id) ?? prettyAgentType(agent.agentType)),
         detail: actionLine(
           agent.status,
           agent.currentTool,
@@ -722,6 +945,9 @@ export class CharacterController {
         return spot ? { tile: spot.tile, facing: spot.facing } : undefined;
       }
       case 'exit':
+        // A creature goes back to its ball, or to where it waits.
+        if (c.look?.gate)
+          return { tile: c.look.gate.tile, facing: c.look.gate.home ? 'down' : 'up' };
         return door ? { tile: door.tile, facing: 'up' } : undefined;
     }
   }
@@ -743,11 +969,21 @@ export class CharacterController {
     }
 
     if (c.visual.phase === 'gone') {
+      const gate = c.look?.gate;
+      const before = c.fadeMs;
       c.fadeMs += dt;
-      if (c.fadeMs >= FADE_MS) {
+      const hop = gate ? hopTime(gate) : 0;
+      if (gate && before <= hop && c.fadeMs > hop) this.effects.flash(gate.x, gate.y);
+      if (c.fadeMs >= (gate ? hop + GATE_CLOSE_MS : FADE_MS)) {
         this.remove(c);
         return;
       }
+      this.render(c);
+      return;
+    }
+
+    if (c.hopMs > 0) {
+      c.hopMs = Math.max(0, c.hopMs - dt);
       this.render(c);
       return;
     }
@@ -760,8 +996,10 @@ export class CharacterController {
     if (profession && (profession !== c.profession || lookKey !== c.lookKey)) {
       c.profession = profession;
       c.lookKey = lookKey;
-      c.sprite.setTexture(this.factory.get(c.id, profession, managed?.look).textureKey);
-      c.anim = '';
+      if (!c.look) {
+        c.sprite.setTexture(this.factory.get(c.id, profession, managed?.look).textureKey);
+        c.anim = '';
+      }
     }
 
     const door = this.doorOf(c, layout);
@@ -825,10 +1063,16 @@ export class CharacterController {
       return;
     }
     c.spawnWaitMs += dt;
-    const holder = this.occupied.get(keyOf(door.outside));
+    const gate = c.look?.gate;
+    const start = gate?.tile ?? door.outside;
+    const holder = this.occupied.get(keyOf(start));
     // One character at a time on the tile outside the door; a stuck queue is forced after a while.
     if (holder !== undefined && c.spawnWaitMs < FORCE_AFTER_MS) return;
-    c.tile = door.outside;
+    c.tile = start;
+    if (gate) {
+      c.hopMs = hopTime(gate);
+      this.effects.flash(gate.x, gate.y);
+    }
     c.facing = 'down';
     c.spawned = true;
     c.sprite.setVisible(true);
@@ -970,23 +1214,31 @@ export class CharacterController {
     const ty = c.tile.y + ((c.to?.y ?? c.tile.y) - c.tile.y) * t;
     const px = Math.round(tx * TILE + TILE / 2);
     const py = Math.round(ty * TILE + TILE);
-    c.sprite.setPosition(px, py).setDepth(SPRITE_DEPTH + py / 10_000);
-    const alpha = c.visual.phase === 'gone' ? Math.max(0, 1 - c.fadeMs / FADE_MS) : 1;
+    c.sprite
+      .setPosition(px, py)
+      .setScale(1)
+      .setDepth(SPRITE_DEPTH + py / 10_000);
+    const gone = c.visual.phase === 'gone';
+    const gate = c.look?.gate;
+    const alpha = gone
+      ? gate
+        ? gate.home || c.fadeMs < HOP_MS
+          ? 1
+          : 0
+        : Math.max(0, 1 - c.fadeMs / FADE_MS)
+      : 1;
     c.sprite.setAlpha(alpha);
     c.shadow
       .setPosition(px, py - 1)
       .setDepth(SPRITE_DEPTH - 0.5 + py / 10_000)
       .setAlpha(alpha);
+    const hopping = gate !== undefined && !gate.home && (gone || c.hopMs > 0);
+    if (gate && hopping) this.renderHop(c, gate, px, py);
     this.renderRing(c, px, py, alpha);
     // The tag sits under the feet so it never hides the head, the monitor or the balloon.
-    const focus = this.focusTile;
-    const near =
-      focus !== undefined && Math.abs(c.tile.x - focus.x) + Math.abs(c.tile.y - focus.y) <= 2;
-    const hovered =
-      this.pointer !== undefined && c.sprite.getBounds().contains(this.pointer.x, this.pointer.y);
-    const expanded = this.tagsFull || near || hovered || c.id === this.highlightId;
+    const expanded = this.tagsFull || c.id === this.expandedId;
     c.tag.setExpanded(expanded);
-    c.tag.setVisible(this.tagsVisible);
+    c.tag.setVisible(this.tagsVisible && !hopping);
     // Seated, the feet are behind the chair: the tag rides on its base, clear of the next desk row.
     const seatedTag = !c.to && c.visual.phase === 'at-desk';
     // An expanded card is drawn over the compact tags of the neighbours.
@@ -999,7 +1251,10 @@ export class CharacterController {
     if (animation !== c.anim) {
       if (animation === 'celebrate') this.burst(px, py - 20);
       c.anim = animation;
-      c.sprite.play(animationKeyFor(c.id, animation));
+      if (c.look) {
+        const { key, flip } = actorAnimation(c.look.sprite, c.look.kind, animation);
+        c.sprite.setFlipX(flip).play({ key, repeat: -1 }, true);
+      } else c.sprite.play(animationKeyFor(c.id, animation));
       // Idle loops start at a random point so a room never breathes or blinks in sync.
       if (animation.startsWith('idle-')) {
         const total = c.sprite.anims.getTotalFrames();
@@ -1007,7 +1262,8 @@ export class CharacterController {
       }
     }
 
-    const balloonId = this.balloonFor(c);
+    this.renderBadge(c, alpha);
+    const balloonId = hopping ? undefined : this.balloonFor(c);
     if (balloonId !== c.balloonId) {
       c.balloonId = balloonId;
       if (balloonId) c.balloon.setTexture(balloonTextureKey(balloonId));
@@ -1018,20 +1274,58 @@ export class CharacterController {
     c.bubble?.show(
       speech,
       px,
-      py - this.factory.headHeight(SEATED_ANIMATIONS.has(animation)) - 2,
+      py - this.headOf(c, SEATED_ANIMATIONS.has(animation)) - 2,
       BALLOON_DEPTH + py / 10_000,
     );
     if (animation === 'sleep' && alpha > 0) this.snore(c, px, py);
     if (balloonId) {
       const bounce = balloonId === 'wait' ? Math.round(Math.abs(Math.sin(this.now / 130)) * 3) : 0;
       c.balloon
-        .setPosition(
-          px,
-          py - this.factory.headHeight(SEATED_ANIMATIONS.has(animation)) - 1 - bounce,
-        )
+        .setPosition(px, py - this.headOf(c, SEATED_ANIMATIONS.has(animation)) - 1 - bounce)
         .setDepth(BALLOON_DEPTH + py / 10_000)
         .setAlpha(c.visual.phase === 'gone' ? 0 : 1);
     }
+  }
+
+  /** Height of the top of the head above the feet, for balloons and effects. */
+  private headOf(c: Character, seated: boolean): number {
+    return c.look ? ACTOR_BODY[c.look.kind].head : this.factory.headHeight(seated);
+  }
+
+  /** The arc between the ball on the table and the floor, over the table. */
+  private renderHop(c: Character, gate: Gate, px: number, py: number): void {
+    const t = Math.min(1, c.visual.phase === 'gone' ? c.fadeMs / HOP_MS : c.hopMs / HOP_MS);
+    c.sprite
+      .setPosition(
+        Math.round(px + (gate.x - px) * t),
+        Math.round(py + (gate.y - py) * t - Math.sin(Math.PI * t) * HOP_HEIGHT),
+      )
+      // Grows out of the ball, and shrinks back into it.
+      .setScale(Math.min(1, 1.3 - t));
+    c.shadow.setAlpha(c.shadow.alpha * (1 - t));
+  }
+
+  /** Number next to a creature when several of its type are in the lab. */
+  private renderBadge(c: Character, alpha: number): void {
+    const { look } = c;
+    if (look?.kind !== 'creature') return;
+    const repeated =
+      look.number > 1 ||
+      [...this.chars.values()].some(
+        (o) => o !== c && o.look?.kind === 'creature' && o.look.agentType === look.agentType,
+      );
+    if (repeated && !look.badge) {
+      const font = this.smallFont ? SKIN_KEYS.fontSmall : SKIN_KEYS.font;
+      const text = this.scene.add.bitmapText(0, 0, font, String(look.number)).setTint(0x14100b);
+      text.setPosition(-Math.floor(text.width / 2), -Math.floor(text.height / 2));
+      const disc = this.scene.add.circle(0, 0, 5, 0xffe9a8).setStrokeStyle(1, 0x14100b);
+      look.badge = this.scene.add.container(0, 0, [disc, text]);
+    }
+    look.badge
+      ?.setPosition(c.sprite.x + 12, c.sprite.y - ACTOR_BODY.creature.head + 5)
+      .setDepth(BALLOON_DEPTH - 0.5 + c.sprite.y / 10_000)
+      .setVisible(repeated && this.tagsVisible)
+      .setAlpha(alpha);
   }
 
   /** Status ring: steady for working/thinking, pulsing for waiting/error, none otherwise. */
@@ -1039,6 +1333,7 @@ export class CharacterController {
     const status = c.status;
     const shown =
       c.spawned &&
+      c.hopMs === 0 &&
       c.visual.phase !== 'gone' &&
       (status === 'working' || status === 'thinking' || status === 'waiting' || status === 'error');
     c.ring.setVisible(shown);
@@ -1064,6 +1359,9 @@ export class CharacterController {
     this.leadOutline.forEach((s, i) => {
       const [dx, dy] = offsets[i] ?? [0, 0];
       s.setTexture(frame.texture.key, frame.name)
+        .setFlipX(c.sprite.flipX)
+        .setScale(c.sprite.scaleX)
+        .setOrigin(c.sprite.originX, c.sprite.originY)
         .setPosition(c.sprite.x + dx, c.sprite.y + dy)
         .setDepth(c.sprite.depth - 0.00003)
         .setTintFill(ROLE_COLOR['tech-lead'])
@@ -1083,6 +1381,9 @@ export class CharacterController {
     this.highlight.forEach((s, i) => {
       const [dx, dy] = offsets[i] ?? [0, 0];
       s.setTexture(frame.texture.key, frame.name)
+        .setFlipX(c.sprite.flipX)
+        .setScale(c.sprite.scaleX)
+        .setOrigin(c.sprite.originX, c.sprite.originY)
         .setPosition(c.sprite.x + dx, c.sprite.y + dy)
         .setDepth(c.sprite.depth - 0.00002)
         .setTintFill(0xffffff)
@@ -1117,7 +1418,7 @@ export class CharacterController {
       return;
     }
     this.nextZ.set(c.id, this.now + 1800 + Math.random() * 900);
-    const top = py - this.factory.headHeight(true);
+    const top = py - this.headOf(c, true);
     const z = this.scene.add
       .image(px + 5, top - 2, Z_KEY)
       .setOrigin(0.5, 1)

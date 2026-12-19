@@ -1,20 +1,23 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { formatDateTime, getLocale, initLocale, setLocale, t } from '../src/i18n/i18n';
 import { LOCALE_STORAGE_KEY } from '../src/i18n/locale';
 import { en } from '../src/i18n/messages/en';
 import { es } from '../src/i18n/messages/es';
 import { ptBR } from '../src/i18n/messages/pt-BR';
+import { tr } from '../src/i18n/messages/tr';
 
+beforeEach(() => setLocale('en'));
 afterEach(() => {
   setLocale('en');
   vi.unstubAllGlobals();
 });
 
 describe('active locale', () => {
-  it('is English without a saved choice', () => {
+  it('is Turkish without a saved choice', () => {
     vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => undefined });
-    expect(initLocale()).toBe('en');
-    expect(getLocale()).toBe('en');
+    expect(initLocale()).toBe('tr');
+    expect(getLocale()).toBe('tr');
+    expect(t('common.close')).toBe('Kapat');
   });
 
   it('follows the saved choice', () => {
@@ -65,6 +68,7 @@ describe('t', () => {
 
 describe('dictionary parity', () => {
   for (const [name, dictionary] of [
+    ['tr', tr],
     ['pt-BR', ptBR],
     ['es', es],
   ] as const) {
@@ -75,6 +79,16 @@ describe('dictionary parity', () => {
         expect((translated[key] as string).trim(), `${name}:${key}`).not.toBe('');
       }
       expect(Object.keys(dictionary).sort()).toEqual(Object.keys(en).sort());
+    });
+
+    it(`${name} keeps the placeholders of every message`, () => {
+      const names = (text: string) => [...new Set(text.match(/\{\w+\}/g) ?? [])].sort();
+      for (const [key, text] of Object.entries(dictionary)) {
+        // A singular may spell its number out.
+        const wanted = names((en as Record<string, string>)[key] ?? '');
+        expect(wanted, `${name}:${key}`).toEqual(expect.arrayContaining(names(text)));
+        if (!key.endsWith('.one')) expect(names(text), `${name}:${key}`).toEqual(wanted);
+      }
     });
   }
 });

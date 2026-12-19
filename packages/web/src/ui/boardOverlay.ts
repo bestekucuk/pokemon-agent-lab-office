@@ -21,17 +21,17 @@ import { BUTTON_CSS } from './buttonStyles';
 // main bundle nor the splash pay for it.
 
 const CSS = `
-.ao-board{position:absolute;inset:0;z-index:30;background:#0d1020;display:flex;flex-direction:column}
+.ao-board{position:absolute;inset:0;z-index:30;background:#0a0806;display:flex;flex-direction:column}
 .ao-board[hidden]{display:none}
-.ao-board-bar{display:flex;gap:8px;align-items:center;padding:6px 10px;background:#1b1d2a;
-  border-bottom:2px solid #f0c040;font:13px monospace;color:#f0e6b8;flex:0 0 auto}
+.ao-board-bar{display:flex;gap:8px;align-items:center;padding:6px 10px;background:#14100b;
+  border-bottom:2px solid #ffb13d;font:13px monospace;color:#f7ead2;flex:0 0 auto}
 .ao-board-title{font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ao-board-status{flex:1;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ao-board-authors{opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:40%}
 .ao-board-status.error{color:#ff8a80;opacity:1}
 .ao-board-bar button{padding:4px 10px}
 .ao-board-libs{position:absolute;top:0;right:0;z-index:2;min-width:280px;max-width:420px;
-  background:#1b1d2a;border:2px solid #f0c040;border-top:0;padding:8px;font:13px monospace;color:#f0e6b8}
+  background:#14100b;border:2px solid #ffb13d;border-top:0;padding:8px;font:13px monospace;color:#f7ead2}
 .ao-board-libs[hidden]{display:none}
 .ao-board-libs ul{list-style:none;margin:0 0 8px;padding:0;max-height:240px;overflow:auto}
 .ao-board-libs li{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:3px 0}
@@ -40,7 +40,7 @@ const CSS = `
 .ao-board-body{position:relative;flex:1;min-height:0}
 .ao-board-island{position:absolute;inset:0}
 .ao-board-msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
-  font:14px monospace;color:#f0e6b8;pointer-events:none}
+  font:14px monospace;color:#f7ead2;pointer-events:none}
 ${BUTTON_CSS.replaceAll('.ao-zoom-btn', '.ao-zoom-btn,.ao-board-bar button')}`;
 
 export interface BoardOverlayHandle {

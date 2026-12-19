@@ -12,7 +12,7 @@ export const HELP_DEPTH = 2100;
 const WIDTH = 236;
 const PAD = 10;
 const ROW_H = 12;
-const GOLD = 0xf2c94c;
+const GOLD = 0xffb13d;
 
 const ROLES: readonly [Profession, MessageKey][] = [
   ['tech-lead', 'help.role.techLead'],
@@ -63,7 +63,7 @@ export class HelpPanel {
     close.container.setPosition(WIDTH - PAD - close.width, y);
     items.push(close.container);
     y += 14;
-    g.fillStyle(0x2a3250, 1).fillRect(PAD, y - 3, WIDTH - PAD * 2, 1);
+    g.fillStyle(0x3a2b18, 1).fillRect(PAD, y - 3, WIDTH - PAD * 2, 1);
     for (const control of helpControls()) {
       const row = new HintRow(scene);
       // Keys on the left column, the action on the right one.
@@ -75,7 +75,7 @@ export class HelpPanel {
     }
 
     y += 4;
-    g.fillStyle(0x2a3250, 1).fillRect(PAD, y - 3, WIDTH - PAD * 2, 1);
+    g.fillStyle(0x3a2b18, 1).fillRect(PAD, y - 3, WIDTH - PAD * 2, 1);
     text(PAD, y, t('help.statusHeading'), KEY_COLORS.muted, fonts.cap);
     text(PAD + 112, y, t('help.rolesHeading'), KEY_COLORS.muted, fonts.cap);
     y += 9;
@@ -108,7 +108,7 @@ export class HelpPanel {
     items.unshift(frame);
 
     this.dim = scene.add
-      .rectangle(0, 0, 10, 10, 0x05070f, 0.55)
+      .rectangle(0, 0, 10, 10, 0x050302, 0.55)
       .setOrigin(0)
       .setScrollFactor(0)
       .setDepth(HELP_DEPTH - 1)

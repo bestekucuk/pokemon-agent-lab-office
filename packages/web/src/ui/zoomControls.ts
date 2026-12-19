@@ -19,8 +19,12 @@ export interface ZoomControlsState {
 }
 
 /** Which buttons are usable at this zoom level. */
-export function zoomControlsState(zoom: number, overview: boolean): ZoomControlsState {
-  return { inDisabled: zoom >= ZOOM_MAX, outDisabled: zoom <= ZOOM_MIN, hidden: overview };
+export function zoomControlsState(
+  zoom: number,
+  overview: boolean,
+  min = ZOOM_MIN,
+): ZoomControlsState {
+  return { inDisabled: zoom >= ZOOM_MAX, outDisabled: zoom <= min, hidden: overview };
 }
 
 const CSS = `
@@ -57,8 +61,8 @@ export function mountZoomControls(game: Phaser.Game, parent: HTMLElement): void 
   box.append(zoomIn, zoomOut);
   parent.append(box);
 
-  const render = ({ zoom, overview }: ZoomChange) => {
-    const state = zoomControlsState(zoom, overview);
+  const render = ({ zoom, overview, min }: ZoomChange) => {
+    const state = zoomControlsState(zoom, overview, min);
     zoomIn.disabled = state.inDisabled;
     zoomOut.disabled = state.outDisabled;
     box.hidden = state.hidden;

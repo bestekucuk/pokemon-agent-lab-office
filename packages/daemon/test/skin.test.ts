@@ -39,6 +39,8 @@ describe('GET /skin/*', () => {
     const json = await fetch(`${base}/skin/skin.json`);
     expect(json.status).toBe(200);
     expect(json.headers.get('content-type')).toContain('application/json');
+    // A changed picture must show up on the next reload, not whenever the browser's copy expires.
+    expect(json.headers.get('cache-control')).toBe('no-cache');
     expect(await json.json()).toEqual({ name: 'custom' });
 
     const png = await fetch(`${base}/skin/img/a.png`);

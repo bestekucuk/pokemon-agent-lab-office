@@ -18,9 +18,9 @@ function typeAlias(key: string): string | undefined {
     case 'general-purpose':
       return t('identity.type.generalPurpose');
     case 'explore':
-      return 'Explorer';
+      return t('identity.type.explore');
     case 'plan':
-      return 'Planner';
+      return t('identity.type.plan');
     case 'claude-code-guide':
       return t('identity.type.guide');
     case 'statusline-setup':

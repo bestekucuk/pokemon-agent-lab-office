@@ -149,9 +149,9 @@ const BLOCKING_FURNITURE: ReadonlySet<TileId> = new Set([
   'lamp',
 ]);
 
-/** Accent colors rooms pick from (sky, coral, mint, lilac, gold, rose, teal, periwinkle). */
+/** Accent colors rooms pick from (amber, orange, yellow, brick, apricot, ochre, peach, copper). */
 export const ACCENTS = [
-  0x4aa8d8, 0xe0875a, 0x6cc08b, 0xb48ae0, 0xe3b94a, 0xe0708f, 0x58c4c0, 0x8fa0e8,
+  0xffb13d, 0xe8743b, 0xffd166, 0xd9563f, 0xf2955a, 0xc98a2b, 0xffc88a, 0xb8683a,
 ];
 
 /** FNV-1a 32-bit hash. */

@@ -22,6 +22,8 @@ export const REGISTRY_ACTIVE_TERMINAL = 'activeTerminal';
 export interface ZoomChange {
   zoom: number;
   overview: boolean;
+  /** Smallest zoom allowed right now (default: ZOOM_MIN). */
+  min?: number;
 }
 
 export type ZoomDirection = 1 | -1;

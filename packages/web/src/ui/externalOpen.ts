@@ -52,7 +52,7 @@ export async function openInVSCode(
 
 const TOAST_CSS = `
 .ao-toast{position:fixed;left:50%;bottom:48px;transform:translateX(-50%);z-index:60;max-width:min(560px,90vw);
-  padding:8px 12px;font:13px monospace;background:#3a2a2a;color:#f0e6b8;border:2px solid #ff7b7b;
+  padding:8px 12px;font:13px monospace;background:#3a2a2a;color:#f7ead2;border:2px solid #ff7b7b;
   box-shadow:0 2px 10px rgba(0,0,0,.5)}
 `;
 

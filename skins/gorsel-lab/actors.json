@@ -1,0 +1,53 @@
+{
+  "folder": "sprites",
+  "player": "researcher",
+  "leads": [
+    { "sprite": "professor", "name": "Profesör" },
+    { "sprite": "reviewer", "name": "İnceleyen" },
+    { "sprite": "documenter", "name": "Belgeleyen" },
+    { "sprite": "trainer", "name": "Eğitmen" },
+    { "sprite": "rival", "name": "Rakip" }
+  ],
+  "agents": [
+    { "sprite": "sparkfox", "types": ["general-purpose", "claude"] },
+    { "sprite": "axolotl", "types": ["test", "tests", "tester", "testing", "qa", "verify"] },
+    {
+      "sprite": "sproutbun",
+      "types": [
+        "explore",
+        "explorer",
+        "research",
+        "researcher",
+        "plan",
+        "planner",
+        "guide",
+        "fetch"
+      ]
+    },
+    {
+      "sprite": "emberhog",
+      "types": [
+        "code",
+        "coder",
+        "coding",
+        "dev",
+        "developer",
+        "implement",
+        "implementer",
+        "implementation",
+        "engineer",
+        "builder",
+        "frontend",
+        "backend"
+      ]
+    }
+  ],
+  "fallback": "sparkfox",
+  "gates": [[918, 297], [962, 288], [990, 309]],
+  "homes": [
+    { "sprite": "sparkfox", "name": "Kıvılcım Tilki", "at": [880, 208] },
+    { "sprite": "emberhog", "name": "Kor Kirpi", "at": [976, 208] },
+    { "sprite": "axolotl", "name": "Aksolotl", "at": [1072, 208] },
+    { "sprite": "sproutbun", "name": "Filiz Tavşan", "at": [1168, 208] }
+  ]
+}

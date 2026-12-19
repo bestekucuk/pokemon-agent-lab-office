@@ -25,13 +25,13 @@ export function lostLabel(lost: LostTerminalSession): string {
 
 const CSS = `
 #ao-lost{position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:55;max-width:min(640px,92vw);
-  background:#1b1d2a;color:#f0e6b8;border:2px solid #f0c040;font:13px monospace;padding:8px 10px;
+  background:#14100b;color:#f7ead2;border:2px solid #ffb13d;font:13px monospace;padding:8px 10px;
   box-shadow:0 2px 10px rgba(0,0,0,.5)}
 #ao-lost[hidden]{display:none}
 #ao-lost .ao-lost-title{margin-bottom:6px}
 #ao-lost .ao-lost-row{display:flex;gap:8px;align-items:center;margin:4px 0}
 #ao-lost .ao-lost-row span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#ao-lost button{font:12px monospace;color:#f0e6b8;background:#2b2f45;border:1px solid #f0c040;padding:3px 8px;cursor:pointer}
+#ao-lost button{font:12px monospace;color:#f7ead2;background:#2a2015;border:1px solid #ffb13d;padding:3px 8px;cursor:pointer}
 `;
 
 export interface LostSessionsView {

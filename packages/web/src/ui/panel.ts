@@ -12,14 +12,23 @@ export interface PanelStyle {
 
 /** Dark glass used by the HUD, name tags and toasts. */
 export const DARK_PANEL: PanelStyle = {
-  fill: 0x141a2c,
+  fill: 0x100c08,
   fillAlpha: 0.92,
-  border: 0x2e3756,
-  highlight: 0x232b45,
+  border: 0x5a4020,
+  highlight: 0x2a1f12,
   shadowAlpha: 0.32,
 };
 
-/** Light paper used by the dialog box. */
+/** Near-black card with an orange edge used by the dialog box. */
+export const DIALOG_PANEL: PanelStyle = {
+  fill: 0x14100b,
+  fillAlpha: 1,
+  border: 0xb87820,
+  highlight: 0x3a2b18,
+  shadowAlpha: 0.35,
+};
+
+/** Light paper used by the speech balloons. */
 export const PAPER_PANEL: PanelStyle = {
   fill: 0xf7f6f2,
   fillAlpha: 1,
@@ -67,7 +76,7 @@ export function drawPanel(
   style: PanelStyle = DARK_PANEL,
   radius: 1 | 2 = 2,
 ): void {
-  if (style.shadowAlpha > 0) pixelRoundRect(g, x, y + 1, w, h, 0x05070f, style.shadowAlpha, radius);
+  if (style.shadowAlpha > 0) pixelRoundRect(g, x, y + 1, w, h, 0x050302, style.shadowAlpha, radius);
   pixelRoundRect(g, x, y, w, h, style.border, 1, radius);
   pixelRoundRect(g, x + 1, y + 1, w - 2, h - 2, style.fill, style.fillAlpha, 1);
   g.fillStyle(style.highlight, 1).fillRect(x + 2, y + 1, w - 4, 1);
@@ -81,8 +90,8 @@ export function drawKeyCap(
   labelWidth: number,
 ): number {
   const w = labelWidth + 5;
-  pixelRoundRect(g, x, y + 1, w, 8, 0x0a0d18, 1);
-  pixelRoundRect(g, x, y, w, 8, 0x3a4466, 1);
-  g.fillStyle(0x4a5680, 1).fillRect(x + 1, y, w - 2, 1);
+  pixelRoundRect(g, x, y + 1, w, 8, 0x080604, 1);
+  pixelRoundRect(g, x, y, w, 8, 0x3d2c18, 1);
+  g.fillStyle(0x5c4526, 1).fillRect(x + 1, y, w - 2, 1);
   return w;
 }

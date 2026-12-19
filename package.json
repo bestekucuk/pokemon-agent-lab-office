@@ -1,8 +1,8 @@
 {
-  "name": "agents-office-monorepo",
+  "name": "agent-lab",
   "version": "0.1.0",
   "private": true,
-  "description": "Pixel art office synchronized with Claude Code agents",
+  "description": "Pixel art laboratory synchronized with Claude Code agents",
   "license": "MIT",
   "type": "module",
   "packageManager": "pnpm@9.15.9",
@@ -11,6 +11,8 @@
     "pnpm": ">=9"
   },
   "scripts": {
+    "lab:build": "corepack pnpm --filter @agents-office/web build && node packages/cli/scripts/build.mjs",
+    "lab": "node packages/cli/bin/agents-office.mjs start --skin skins/gorsel-lab --usage-dir token-panosu",
     "build": "pnpm -r --if-present build",
     "release": "node scripts/release.mjs",
     "dev": "pnpm -r --parallel --if-present dev",

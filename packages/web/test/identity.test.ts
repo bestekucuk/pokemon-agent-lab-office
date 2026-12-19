@@ -124,6 +124,7 @@ describe('tag text', () => {
   it('keeps the accents the label font draws and drops the others', () => {
     expect(labelText('Você, ação', 20)).toBe('Você, ação');
     expect(labelText('Über naïve', 20)).toBe('Uber naive');
+    expect(labelText('Yanıtını bekliyor, Çağrı Şöför', 40)).toBe('Yanıtını bekliyor, Çağrı Şöför');
     expect(labelText('a😀b', 20)).toBe('a?b');
     expect(labelText('Generalista Especial', 10)).toBe('Generalis…');
   });

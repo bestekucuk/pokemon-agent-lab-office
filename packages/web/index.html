@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en">
+<html lang="tr">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Agents Office</title>
+    <title>Ajan Laboratuvarı</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
     <style>
@@ -12,7 +12,7 @@
         margin: 0;
         height: 100%;
         overflow: hidden;
-        background: #0d1020;
+        background: #0a0806;
       }
       body {
         display: flex;
@@ -42,8 +42,8 @@
         align-items: center;
         justify-content: center;
         gap: 14px;
-        background: radial-gradient(ellipse at 50% 40%, #1a1e3a 0%, #0d1020 70%);
-        color: #eeecf6;
+        background: radial-gradient(ellipse at 50% 40%, #2a1a0a 0%, #0a0806 70%);
+        color: #ffb13d;
         font-family: system-ui, sans-serif;
         transition: opacity 0.3s ease;
       }
@@ -56,7 +56,7 @@
         height: 112px;
         image-rendering: pixelated;
         border-radius: 22px;
-        box-shadow: 0 8px 32px rgba(139, 124, 246, 0.3);
+        box-shadow: 0 8px 32px rgba(255, 177, 61, 0.3);
         animation: splash-float 2.4s ease-in-out infinite;
       }
       #splash h1 {
@@ -68,7 +68,7 @@
       #splash p {
         margin: 0;
         font-size: 0.95rem;
-        color: #a9a6c4;
+        color: #c9a878;
         animation: splash-pulse 1.4s ease-in-out infinite;
       }
       @keyframes splash-float {
@@ -93,8 +93,8 @@
     <div id="game"></div>
     <div id="splash" role="status" aria-live="polite">
       <img src="/logo.svg" alt="" />
-      <h1>Agents Office</h1>
-      <p>Carregando...</p>
+      <h1>Ajan Laboratuvarı</h1>
+      <p>Yükleniyor...</p>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>

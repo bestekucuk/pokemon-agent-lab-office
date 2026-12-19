@@ -77,8 +77,13 @@ describe('publishable package', () => {
       const output = execFileSync('npm', ['pack', '--dry-run', '--json', '--ignore-scripts'], {
         cwd: packageDir,
         encoding: 'utf8',
+        // npm is a .cmd file on Windows, which only a shell can start.
+        shell: process.platform === 'win32',
       });
-      const [result] = JSON.parse(output) as { files: { path: string }[] }[];
+      // Older npm versions run `prepack` anyway and print its output before the JSON.
+      const [result] = JSON.parse(output.slice(output.search(/^\[/m))) as {
+        files: { path: string }[];
+      }[];
       const packed = (result?.files ?? []).map((file) => file.path);
       expect(packed).toEqual(
         expect.arrayContaining([

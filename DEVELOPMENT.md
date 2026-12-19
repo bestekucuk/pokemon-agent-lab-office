@@ -46,9 +46,9 @@ pnpm test
 
 `pnpm format` applies the Biome formatting.
 
-UI text lives in `packages/web/src/i18n/messages/`. Add a key to `en.ts` first, then to `pt-BR.ts` and
-`es.ts` (the typecheck fails if one is missing). Unit tests that assert text call `setLocale(...)` and
-restore it afterwards; Playwright specs run in English (the default) and pick another language by
+UI text lives in `packages/web/src/i18n/messages/`. Add a key to `en.ts` first, then to `tr.ts`,
+`pt-BR.ts` and `es.ts` (the typecheck fails if one is missing). Unit tests that assert text call `setLocale(...)` and
+restore it afterwards; Turkish is the default language; Playwright specs run in English and pick another language by
 clicking the language button or by writing `agents-office.locale` into `localStorage`.
 
 ## Landing page

@@ -1,3 +1,4 @@
+import { type Actors, parseActors } from '../characters/actors';
 import { parseSkin, type Skin } from './schema';
 
 export const EXTERNAL_SKIN_URL = '/skin/skin.json';
@@ -8,6 +9,8 @@ export interface LoadedSkin {
   /** Folder URL (with trailing slash) the skin's relative paths resolve against. */
   baseUrl: string;
   source: 'external' | 'default';
+  /** Ready-made sprites of the characters, when the skin has them. */
+  actors?: Actors;
   /** Set when an external skin existed but was unusable and the default was used instead. */
   warning?: string;
 }
@@ -22,7 +25,19 @@ function folderOf(url: string): string {
   return url.slice(0, url.lastIndexOf('/') + 1);
 }
 
-type Attempt = { kind: 'ok'; skin: Skin } | { kind: 'absent' } | { kind: 'invalid'; error: string };
+type Attempt =
+  | { kind: 'ok'; skin: Skin; actors?: Actors }
+  | { kind: 'absent' }
+  | { kind: 'invalid'; error: string };
+
+async function fetchActors(doFetch: typeof fetch, url: string): Promise<Actors | undefined> {
+  try {
+    const response = await doFetch(url, { cache: 'no-cache' });
+    return response.ok ? parseActors(await response.json()) : undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 async function attempt(doFetch: typeof fetch, url: string): Promise<Attempt> {
   let response: Response;
@@ -39,7 +54,13 @@ async function attempt(doFetch: typeof fetch, url: string): Promise<Attempt> {
     return { kind: 'invalid', error: 'skin.json is not valid JSON' };
   }
   const parsed = parseSkin(json);
-  return parsed.ok ? { kind: 'ok', skin: parsed.skin } : { kind: 'invalid', error: parsed.error };
+  if (!parsed.ok) return { kind: 'invalid', error: parsed.error };
+  const { skin } = parsed;
+  if (skin.actors === undefined) return { kind: 'ok', skin };
+  const actors = await fetchActors(doFetch, `${folderOf(url)}${skin.actors}`);
+  return actors
+    ? { kind: 'ok', skin, actors }
+    : { kind: 'invalid', error: `${skin.actors} is missing or invalid` };
 }
 
 /**
@@ -54,7 +75,12 @@ export async function loadSkinManifest(options: SkinLoaderOptions = {}): Promise
 
   const external = await attempt(doFetch, externalUrl);
   if (external.kind === 'ok') {
-    return { skin: external.skin, baseUrl: folderOf(externalUrl), source: 'external' };
+    return {
+      skin: external.skin,
+      baseUrl: folderOf(externalUrl),
+      source: 'external',
+      ...(external.actors ? { actors: external.actors } : {}),
+    };
   }
   const fallback = await attempt(doFetch, defaultUrl);
   if (fallback.kind !== 'ok') {

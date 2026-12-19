@@ -63,7 +63,7 @@ export function statusLabel(status: ActorStatus): string {
 }
 
 /** Glyphs the default bitmap font can draw (besides letters of both cases and digits). */
-const UNSUPPORTED = /[^0-9A-Za-zÁÀÂÃÉÊÍÓÔÕÚÇáàâãéêíóôõúç .,:;!?\-+/()'"_=%#*<>[\]&…▼·]/g;
+const UNSUPPORTED = /[^0-9A-Za-zÁÀÂÃÉÊÍÓÔÕÚÇáàâãéêíóôõúçĞğİıÖöŞşÜü .,:;!?\-+/()'"_=%#*<>[\]&…▼·]/g;
 
 /** Collapses whitespace/control chars and replaces glyphs the font lacks, so lines stay aligned. */
 export function sanitize(text: string): string {
@@ -75,13 +75,6 @@ export function truncate(text: string, max: number): string {
   const clean = sanitize(text);
   if (clean.length <= max) return clean;
   return `${clean.slice(0, Math.max(0, max - 1)).trimEnd()}${ELLIPSIS}`;
-}
-
-/** Token count as `950`, `12.3k` or `1.2M`. */
-export function formatTokens(count: number): string {
-  if (count < 1000) return String(Math.max(0, Math.floor(count)));
-  if (count < 1_000_000) return `${(Math.floor(count / 100) / 10).toFixed(1)}k`;
-  return `${(Math.floor(count / 100_000) / 10).toFixed(1)}M`;
 }
 
 /** Duration as `45s`, `3m 12s` or `1h 05m`. */
@@ -149,12 +142,6 @@ const nowLine = (tool: string | undefined, steps: readonly Step[]): string => {
   });
 };
 
-const usageLine = (usage: { inputTokens: number; outputTokens: number }): string =>
-  t('dialog.usage', {
-    input: formatTokens(usage.inputTokens),
-    output: formatTokens(usage.outputTokens),
-  });
-
 /** Dialog pages of a subagent. `now` is epoch milliseconds. */
 export function agentPages(agent: Agent, now: number): DialogPage[] {
   const title = `${professionLabel(agent.profession)}${agent.agentType ? ` (${agent.agentType})` : ''}`;
@@ -175,7 +162,7 @@ export function agentPages(agent: Agent, now: number): DialogPage[] {
         ? [t('dialog.steps.title'), ...steps.map(stepLine)]
         : [t('dialog.steps.title'), t('dialog.steps.none')],
     ),
-    [t('dialog.activeTime', { time: active }), usageLine(agent.usage)],
+    [t('dialog.activeTime', { time: active })],
   ];
 }
 
@@ -260,7 +247,7 @@ export function sessionPages(
   return [
     ...paginate([
       truncate(
-        `${context.managedName ?? 'Tech Lead'} - ${professionLabel(context.managedProfession ?? session.profession)}`,
+        `${context.managedName ?? t('dialog.profession.tech-lead')} - ${professionLabel(context.managedProfession ?? session.profession)}`,
         DIALOG_COLS,
       ),
       truncate(t('dialog.project', { name: project }), DIALOG_COLS),

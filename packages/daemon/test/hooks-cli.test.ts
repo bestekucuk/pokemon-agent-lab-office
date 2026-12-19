@@ -94,8 +94,9 @@ describe('hooks install/uninstall (Seam 3)', { timeout: 30_000 }, () => {
     expect(existsSync(`${settingsPath}.agents-office.bak`)).toBe(false);
 
     const command: string = settings.hooks.Stop[0].hooks[0].command;
-    expect(command).toContain(BIN);
-    expect(command).toContain(process.execPath);
+    // Quoted as in the shell: a Windows path has its backslashes doubled.
+    expect(command).toContain(JSON.stringify(BIN));
+    expect(command).toContain(JSON.stringify(process.execPath));
     expect(command.endsWith(' hook')).toBe(true);
 
     expect((await uninstall()).code).toBe(0);

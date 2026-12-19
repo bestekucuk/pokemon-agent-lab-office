@@ -8,10 +8,10 @@ const CSS = `
 .ao-locale{position:relative;display:flex}
 .ao-locale-btn{padding:4px 8px}
 .ao-locale-menu{position:absolute;left:0;bottom:calc(100% + 8px);z-index:30;display:flex;
-  flex-direction:column;gap:6px;padding:6px;background:#1b1d2e;border:2px solid #f0c040}
+  flex-direction:column;gap:6px;padding:6px;background:#14100b;border:2px solid #ffb13d}
 .ao-locale-menu[hidden]{display:none}
 .ao-locale-item{padding:4px 10px;text-align:left;white-space:nowrap}
-.ao-locale-item[aria-checked="true"]{background:#4a4320}
+.ao-locale-item[aria-checked="true"]{background:#4d3412}
 ${BUTTON_CSS}`;
 
 export interface LocaleButtonOptions {

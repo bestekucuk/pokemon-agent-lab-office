@@ -1,10 +1,11 @@
-export type Locale = 'en' | 'pt-BR' | 'es';
+export type Locale = 'tr' | 'en' | 'pt-BR' | 'es';
 
-export const DEFAULT_LOCALE: Locale = 'en';
+export const DEFAULT_LOCALE: Locale = 'tr';
 export const LOCALE_STORAGE_KEY = 'agents-office.locale';
 
 /** Supported languages; `label` is the native name shown in the language menu. */
 export const LOCALES: readonly { code: Locale; short: string; label: string }[] = [
+  { code: 'tr', short: 'TR', label: 'Türkçe' },
   { code: 'en', short: 'EN', label: 'English' },
   { code: 'pt-BR', short: 'PT', label: 'Português' },
   { code: 'es', short: 'ES', label: 'Español' },

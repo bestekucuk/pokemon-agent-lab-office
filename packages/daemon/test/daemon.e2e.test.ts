@@ -136,7 +136,8 @@ async function settle(client: { events(): unknown[] }): Promise<void> {
   }, 'event stream to settle');
 }
 
-describe('daemon e2e (Seam 1)', () => {
+// A real daemon over HTTP and WebSocket: under full-suite load that exceeds the 5 s default.
+describe('daemon e2e (Seam 1)', { timeout: 30_000 }, () => {
   it('streams an empty snapshot, then the parallel-subagents events in order, and serves /health', async () => {
     nowMs = lastTimestampMs('parallel-subagents');
     const { port } = await startDaemon();

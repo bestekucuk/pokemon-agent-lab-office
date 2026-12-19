@@ -4,16 +4,16 @@ import { approvalHeading, approvalHintKey, dequeue } from './browserApprovalLogi
 
 const CSS = `
 .ao-bro-card{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:40;
-  font:13px monospace;background:#1b1d2a;color:#f0e6b8;border:2px solid #f0c040;padding:12px;
+  font:13px monospace;background:#14100b;color:#f7ead2;border:2px solid #ffb13d;padding:12px;
   width:min(520px,calc(100% - 16px));max-height:calc(100% - 16px);overflow:auto;
   box-sizing:border-box;display:flex;flex-direction:column;gap:8px;box-shadow:0 6px 0 #000a}
 .ao-bro-card[hidden]{display:none}
 .ao-bro-card h3{margin:0;font-size:14px}
-.ao-bro-card pre{margin:0;white-space:pre-wrap;word-break:break-all;background:#12131c;
-  border:2px solid #4a4f78;padding:6px;max-height:200px;overflow:auto;font:12px monospace}
+.ao-bro-card pre{margin:0;white-space:pre-wrap;word-break:break-all;background:#0e0b07;
+  border:2px solid #5c4526;padding:6px;max-height:200px;overflow:auto;font:12px monospace}
 .ao-bro-card .hint{opacity:.7;font-size:11px}
 .ao-bro-card .row{display:flex;gap:8px}
-.ao-bro-card button{font:12px monospace;background:#2a2d44;color:#f0e6b8;border:2px solid #f0c040;
+.ao-bro-card button{font:12px monospace;background:#2a2015;color:#f7ead2;border:2px solid #ffb13d;
   padding:4px 10px;cursor:pointer;box-shadow:0 3px 0 #000a}
 .ao-bro-card button:disabled{opacity:.45;cursor:default}
 .ao-bro-card button.deny{border-color:#e07070}

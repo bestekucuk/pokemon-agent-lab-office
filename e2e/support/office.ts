@@ -85,6 +85,11 @@ export interface OfficeCharacter {
 
 /** Waits for the office to be connected (WebSocket up, scene running). */
 export async function openOffice(page: Page, url: string): Promise<void> {
+  // The specs assert English text; a language the test picked itself is kept.
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('agents-office.locale'))
+      localStorage.setItem('agents-office.locale', 'en');
+  });
   await page.goto(url);
   await page.waitForFunction(() => window.__office?.connected === true);
 }

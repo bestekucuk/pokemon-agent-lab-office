@@ -26,6 +26,7 @@ Options:
   --projects-dir <path>   Claude Code projects dir (default ~/.claude/projects, env AGENTS_OFFICE_PROJECTS_DIR)
   --professions <path>    professions.json overriding the default tool -> profession table
   --skin <dir>            Serve an external skin (skin.json + assets) under /skin/*
+  --usage-dir <dir>       Token board folder: history, model-prices.json, budgets.json
   --no-open               Do not open the browser
   --unsafe-host <host>    Bind a non-loopback host (no authentication!)
   -h, --help              Show this help
@@ -56,6 +57,7 @@ async function start(argv: string[]): Promise<number> {
       'projects-dir': { type: 'string' },
       professions: { type: 'string' },
       skin: { type: 'string' },
+      'usage-dir': { type: 'string' },
       'no-open': { type: 'boolean', default: false },
       'unsafe-host': { type: 'string' },
       help: { type: 'boolean', short: 'h', default: false },
@@ -100,6 +102,7 @@ async function start(argv: string[]): Promise<number> {
     projectsDir,
     webDist: webDistPath(),
     ...(skinDir ? { skinDir } : {}),
+    ...(values['usage-dir'] !== undefined ? { usageDir: expandHome(values['usage-dir']) } : {}),
     version: readVersion(),
     ...(professions ? { professions } : {}),
   });
@@ -121,7 +124,7 @@ async function start(argv: string[]): Promise<number> {
 
   const url = `http://${address.host === '::1' ? '[::1]' : address.host}:${address.port}`;
   const model = daemon.getModel();
-  console.log(`agents-office listening on ${url}`);
+  console.log(`Agent Lab listening on ${url}`);
   console.log(`  projects dir: ${projectsDir}`);
   if (skinDir) console.log(`  skin: ${skinDir}`);
   console.log(

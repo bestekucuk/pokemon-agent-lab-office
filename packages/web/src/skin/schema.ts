@@ -205,6 +205,31 @@ const perProfession = <T extends z.ZodType>(value: T) =>
     Object.fromEntries(ProfessionSchema.options.map((p) => [p, value])) as Record<Profession, T>,
   );
 
+const TileIndex = z.number().int().nonnegative();
+const TilePoint = z.tuple([TileIndex, TileIndex]);
+/**
+ * Optional finished picture used as the whole office instead of generated rooms. Positions are in
+ * tiles; the image is stretched over `width` x `height` tiles.
+ */
+export const PictureSchema = z.object({
+  image: RelativePathSchema,
+  width: PositiveInt,
+  height: PositiveInt,
+  /** Rectangles nobody can walk on: `[x, y, w, h]`. */
+  blocked: z.array(z.tuple([TileIndex, TileIndex, PositiveInt, PositiveInt])),
+  /** Where characters work, facing up. */
+  seats: z.array(TilePoint).min(1),
+  /** Tile characters come in through (they appear on the tile below it). */
+  entrance: TilePoint,
+  /** Where the player starts. */
+  spawn: TilePoint,
+  /** Where the player reads the Hall of Fame. */
+  trophies: TilePoint,
+  /** Where idle characters look out of the window. */
+  window: TilePoint,
+});
+export type Picture = z.infer<typeof PictureSchema>;
+
 export const SkinSchema = z.object({
   name: z.string().min(1),
   version: PositiveInt.default(1),
@@ -274,6 +299,11 @@ export const SkinSchema = z.object({
   props: z
     .object({ image: RelativePathSchema, frames: z.record(z.string(), PropFrameSchema) })
     .optional(),
+  picture: PictureSchema.optional(),
+  /** Optional file saying which ready-made sprite each character uses (see characters/actors.ts). */
+  actors: RelativePathSchema.optional(),
+  /** Optional carpet colors (drawn by the game, not by the atlas); black and orange when absent. */
+  theme: z.object({ rug: HexColorSchema, lobby: HexColorSchema, trim: HexColorSchema }).optional(),
   font: z.object({ image: RelativePathSchema, data: RelativePathSchema }),
   /** Compact font for name tags; the main font is used when absent. */
   fontSmall: z.object({ image: RelativePathSchema, data: RelativePathSchema }).optional(),

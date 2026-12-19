@@ -1,4 +1,5 @@
 import type { Profession } from '@agents-office/shared';
+import { type Actors, spriteKeys } from '../characters/actors';
 import type { Skin } from './schema';
 
 export const SKIN_KEYS = {
@@ -8,6 +9,8 @@ export const SKIN_KEYS = {
   outfit: (profession: Profession) => `skin.outfit.${profession}`,
   accessory: (profession: Profession) => `skin.accessory.${profession}`,
   props: 'skin.props',
+  picture: 'skin.picture',
+  actor: (sprite: string) => `skin.actor.${sprite}`,
   font: 'skin.font',
   fontSmall: 'skin.font.small',
   fontLabel: 'skin.font.label',
@@ -16,10 +19,11 @@ export const SKIN_KEYS = {
 export type SkinAsset =
   | { type: 'spritesheet'; key: string; url: string; frameWidth: number; frameHeight: number }
   | { type: 'image'; key: string; url: string }
+  | { type: 'aseprite'; key: string; url: string; dataUrl: string }
   | { type: 'bitmapFont'; key: string; url: string; dataUrl: string };
 
 /** Everything the Phaser loader must fetch for a skin, with absolute URLs. */
-export function planSkinAssets(skin: Skin, baseUrl: string): SkinAsset[] {
+export function planSkinAssets(skin: Skin, baseUrl: string, actors?: Actors): SkinAsset[] {
   const at = (path: string) => `${baseUrl}${path}`;
   const { frame } = skin.characters;
   const sheet = (key: string, path: string): SkinAsset => ({
@@ -47,6 +51,18 @@ export function planSkinAssets(skin: Skin, baseUrl: string): SkinAsset[] {
     if (path) assets.push(sheet(SKIN_KEYS.accessory(profession as Profession), path));
   }
   if (skin.props) assets.push({ type: 'image', key: SKIN_KEYS.props, url: at(skin.props.image) });
+  if (skin.picture) {
+    assets.push({ type: 'image', key: SKIN_KEYS.picture, url: at(skin.picture.image) });
+  }
+  for (const sprite of actors ? spriteKeys(actors) : []) {
+    const path = at(`${actors?.folder}/${sprite}`);
+    assets.push({
+      type: 'aseprite',
+      key: SKIN_KEYS.actor(sprite),
+      url: `${path}.png`,
+      dataUrl: `${path}.json`,
+    });
+  }
   assets.push({
     type: 'bitmapFont',
     key: SKIN_KEYS.font,

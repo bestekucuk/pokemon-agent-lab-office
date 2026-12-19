@@ -4,12 +4,12 @@ import type { KeyHint } from './hudLogic';
 import { pixelRoundRect } from './panel';
 
 export const KEY_COLORS = {
-  text: 0xeef1f8,
-  label: 0xc3cbe0,
-  muted: 0x8b95ad,
-  capFace: 0x3a4466,
-  capTop: 0x56628f,
-  capSide: 0x0a0d18,
+  text: 0xfbf1de,
+  label: 0xdcc7a3,
+  muted: 0xa8977c,
+  capFace: 0x3d2c18,
+  capTop: 0x6b4f2a,
+  capSide: 0x080604,
   capText: 0xffffff,
 } as const;
 

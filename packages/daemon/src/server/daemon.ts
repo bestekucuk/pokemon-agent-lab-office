@@ -19,6 +19,7 @@ import Fastify from 'fastify';
 import type { ProfessionsConfig } from '../model';
 import { DEFAULT_LIVENESS_CONFIG, type LivenessConfig, reduce, tick } from '../model';
 import { createNormalizer, type NormalizerInput } from '../normalizer';
+import { createUsageService } from '../usage';
 import { createTranscriptWatcher } from '../watcher';
 import { createPermissionBroker } from './permissionBroker';
 import { readStaticFile } from './static';
@@ -63,6 +64,8 @@ export interface DaemonOptions {
   webDist?: string;
   /** Directory of an external skin, served under `/skin/*` (404 when absent or unset). */
   skinDir?: string;
+  /** Folder of the token board: history, prices and budgets. Unset: nothing is stored. */
+  usageDir?: string;
   usePolling?: boolean;
   version?: string;
   log?: (message: string, error?: unknown) => void;
@@ -170,6 +173,13 @@ export function createDaemon(options: DaemonOptions): Daemon {
     ...(options.usePolling !== undefined ? { usePolling: options.usePolling } : {}),
   });
 
+  const usage = createUsageService({
+    projectsDir: options.projectsDir,
+    now: () => clock.now(),
+    log,
+    ...(options.usageDir !== undefined ? { dataDir: options.usageDir } : {}),
+  });
+
   app.register(fastifyWebsocket);
 
   app.register(async (instance) => {
@@ -183,6 +193,14 @@ export function createDaemon(options: DaemonOptions): Daemon {
         pendingPermissions: broker.pendingCount,
         ...(hooksSeenAt !== undefined ? { hooksSeenAt } : {}),
       };
+    });
+
+    // Token usage read from the transcripts. `?v=<version>` of the copy the caller already has.
+    instance.get('/usage', async (request, reply) => {
+      const report = usage.report();
+      const known = (request.query as { v?: unknown } | undefined)?.v;
+      if (known === report.version) return reply.code(304).send();
+      return reply.header('cache-control', 'no-store').send(report);
     });
 
     instance.post('/hook', async (request, reply) => {
@@ -242,7 +260,7 @@ export function createDaemon(options: DaemonOptions): Daemon {
       const subPath = request.url.slice('/skin'.length);
       const file = await readStaticFile(options.skinDir, subPath, { spaFallback: false });
       if (!file) return reply.code(404).send({ ok: false, error: 'not found' });
-      return reply.type(file.contentType).send(file.body);
+      return reply.type(file.contentType).header('cache-control', 'no-cache').send(file.body);
     });
 
     instance.get('/*', async (request, reply) => {
@@ -250,7 +268,7 @@ export function createDaemon(options: DaemonOptions): Daemon {
         return reply.code(404).send({ ok: false, error: 'web app not built' });
       const file = await readStaticFile(webDist, request.url);
       if (!file) return reply.code(404).send({ ok: false, error: 'not found' });
-      return reply.type(file.contentType).send(file.body);
+      return reply.type(file.contentType).header('cache-control', 'no-cache').send(file.body);
     });
   });
 
@@ -269,6 +287,7 @@ export function createDaemon(options: DaemonOptions): Daemon {
         throw new Error('no TCP address after listen');
       address = { host: bound.address, port: bound.port };
       await watcher.start();
+      usage.start();
       timer = setInterval(() => apply(tick(model, clock.now(), config)), tickIntervalMs);
       timer.unref();
       return address;
@@ -279,6 +298,7 @@ export function createDaemon(options: DaemonOptions): Daemon {
       stopped = true;
       if (timer) clearInterval(timer);
       await watcher.stop();
+      await usage.stop();
       uiClients.clear();
       for (const client of app.websocketServer?.clients ?? []) client.terminate();
       clients.clear();

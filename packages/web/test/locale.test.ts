@@ -24,18 +24,18 @@ describe('parseLocale', () => {
     for (const { code } of LOCALES) expect(parseLocale(code)).toBe(code);
   });
 
-  it('falls back to English for anything else', () => {
-    expect(DEFAULT_LOCALE).toBe('en');
+  it('falls back to Turkish for anything else', () => {
+    expect(DEFAULT_LOCALE).toBe('tr');
     for (const value of ['fr', '', null, undefined, 42, 'PT-BR', {}]) {
-      expect(parseLocale(value)).toBe('en');
+      expect(parseLocale(value)).toBe('tr');
     }
   });
 });
 
 describe('stored locale', () => {
-  it('defaults to English without a saved choice', () => {
+  it('defaults to Turkish without a saved choice', () => {
     stubStorage();
-    expect(readStoredLocale()).toBe('en');
+    expect(readStoredLocale()).toBe('tr');
   });
 
   it('reads a valid saved choice', () => {
@@ -45,7 +45,7 @@ describe('stored locale', () => {
 
   it('ignores a corrupted saved choice', () => {
     stubStorage({ [LOCALE_STORAGE_KEY]: 'klingon' });
-    expect(readStoredLocale()).toBe('en');
+    expect(readStoredLocale()).toBe('tr');
   });
 
   it('does not throw when storage is blocked', () => {
@@ -58,7 +58,7 @@ describe('stored locale', () => {
       },
     };
     vi.stubGlobal('localStorage', blocked);
-    expect(readStoredLocale()).toBe('en');
+    expect(readStoredLocale()).toBe('tr');
     expect(() => writeStoredLocale('es')).not.toThrow();
   });
 

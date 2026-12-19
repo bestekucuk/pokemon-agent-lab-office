@@ -56,35 +56,35 @@ import { permissionModeInfo, permissionModes } from './projectPicker';
 
 const CSS = `
 .ao-cast-btn{padding:4px 8px}
-.ao-cast{position:fixed;inset:0;z-index:30;background:rgba(5,6,12,.8);display:flex;
-  align-items:center;justify-content:center;font:13px monospace;color:#f0e6b8}
-.ao-cast-box{background:#1b1d2a;border:3px solid #f0c040;width:min(820px,94vw);max-height:90vh;
+.ao-cast{position:fixed;inset:0;z-index:30;background:rgba(5,4,2,.84);display:flex;
+  align-items:center;justify-content:center;font:13px monospace;color:#f7ead2}
+.ao-cast-box{background:#14100b;border:3px solid #ffb13d;width:min(820px,94vw);max-height:90vh;
   overflow-x:hidden;overflow-y:auto;box-sizing:border-box;padding:20px 24px;display:flex;
   flex-direction:column;gap:12px}
 .ao-cast-box>*{min-width:0;max-width:100%}
-.ao-cast-box h2{margin:0;font-size:16px}.ao-cast-box h3{margin:4px 0 0;font-size:13px;color:#f0c040}
+.ao-cast-box h2{margin:0;font-size:16px}.ao-cast-box h3{margin:4px 0 0;font-size:13px;color:#ffb13d}
 .ao-cast-box input[type=text],.ao-cast-box select,.ao-cast-box textarea{font:13px monospace;
-  background:#0d1020;color:#f0e6b8;border:2px solid #4a4f70;padding:4px 6px;box-sizing:border-box;
+  background:#0a0806;color:#f7ead2;border:2px solid #5c4526;padding:4px 6px;box-sizing:border-box;
   max-width:100%}
 .ao-cast-box textarea{width:100%;resize:vertical}
 .ao-cast-box button{padding:4px 10px}
 .ao-cast-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
-.ao-cast-row{background:#0d1020;padding:8px 10px;display:flex;flex-direction:column;gap:6px;
-  border-left:3px solid #4a4f70}
+.ao-cast-row{background:#0a0806;padding:8px 10px;display:flex;flex-direction:column;gap:6px;
+  border-left:3px solid #5c4526}
 .ao-cast-row[data-state=running]{border-left-color:#7ddc7d}
 .ao-cast-row[data-state=failed],.ao-cast-row[data-state=missing]{border-left-color:#ff7b7b}
 .ao-cast-head{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.ao-cast-head .name{font-weight:bold}.ao-cast-head .sub{color:#8a8fa8;flex:1;min-width:80px;
+.ao-cast-head .name{font-weight:bold}.ao-cast-head .sub{color:#a8977c;flex:1;min-width:80px;
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ao-cast-head .state{color:#9ad1ff}
+.ao-cast-head .state{color:#ffd9a0}
 .ao-cast-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .ao-cast-note,.ao-cast-warn,.ao-cast-err{line-height:1.5;overflow-wrap:anywhere;white-space:pre-wrap}
-.ao-cast-note{color:#9ad1ff}.ao-cast-warn{color:#f0c040}.ao-cast-err{color:#ff7b7b}
-.ao-cast-muted{color:#8a8fa8}
+.ao-cast-note{color:#ffd9a0}.ao-cast-warn{color:#ffb13d}.ao-cast-err{color:#ff7b7b}
+.ao-cast-muted{color:#a8977c}
 .ao-cast-history{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;
   max-height:180px;overflow-y:auto}
 .ao-cast-history button{width:100%;text-align:left;display:block}
-.ao-cast-history .full{margin:4px 0 6px;padding:6px 8px;background:#10131f;border-radius:4px;
+.ao-cast-history .full{margin:4px 0 6px;padding:6px 8px;background:#0e0b07;border-radius:4px;
   line-height:1.5;overflow-wrap:anywhere;white-space:pre-wrap}
 .ao-cast-toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .ao-cast-form{display:grid;grid-template-columns:minmax(0,1fr) 160px;gap:16px}
@@ -93,12 +93,12 @@ const CSS = `
 .ao-cast-fields label{display:flex;flex-direction:column;gap:4px}
 .ao-cast-fields input[type=text],.ao-cast-fields select{width:100%}
 .ao-cast-preview{display:flex;flex-direction:column;gap:8px;align-items:center}
-.ao-cast-preview canvas{background:#0d1020;border:2px solid #4a4f70;image-rendering:pixelated;
+.ao-cast-preview canvas{background:#0a0806;border:2px solid #5c4526;image-rendering:pixelated;
   width:128px;height:auto;min-height:128px}
 .ao-cast-swatches{display:flex;flex-wrap:wrap;gap:4px}
-.ao-cast-swatch{width:22px;height:22px;padding:0!important;border:2px solid #4a4f70!important;
+.ao-cast-swatch{width:22px;height:22px;padding:0!important;border:2px solid #5c4526!important;
   box-shadow:none!important}
-.ao-cast-swatch[aria-pressed=true]{border-color:#f0c040!important;outline:2px solid #f0c040}
+.ao-cast-swatch[aria-pressed=true]{border-color:#ffb13d!important;outline:2px solid #ffb13d}
 ${BUTTON_CSS}`;
 
 function el<K extends keyof HTMLElementTagNameMap>(

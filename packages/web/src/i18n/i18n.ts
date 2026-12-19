@@ -2,10 +2,11 @@ import { DEFAULT_LOCALE, type Locale, readStoredLocale } from './locale';
 import { en, type MessageKey, type Messages } from './messages/en';
 import { es } from './messages/es';
 import { ptBR } from './messages/pt-BR';
+import { tr } from './messages/tr';
 
 export type { MessageKey, Messages };
 
-const DICTIONARIES: Record<Locale, Messages> = { en, 'pt-BR': ptBR, es };
+const DICTIONARIES: Record<Locale, Messages> = { tr, en, 'pt-BR': ptBR, es };
 
 export type MessageParams = Record<string, string | number>;
 

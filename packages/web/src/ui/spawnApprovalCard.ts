@@ -5,16 +5,16 @@ import { buildResponse, dequeue, enqueue, instructionsValid } from './spawnAppro
 
 const CSS = `
 .ao-spawn-card{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:30;
-  font:13px monospace;background:#1b1d2a;color:#f0e6b8;border:2px solid #f0c040;padding:12px;
+  font:13px monospace;background:#14100b;color:#f7ead2;border:2px solid #ffb13d;padding:12px;
   width:min(520px,calc(100% - 16px));max-height:calc(100% - 16px);overflow:auto;
   box-sizing:border-box;display:flex;flex-direction:column;gap:8px;box-shadow:0 6px 0 #000a}
 .ao-spawn-card[hidden]{display:none}
 .ao-spawn-card h3{margin:0;font-size:14px}
-.ao-spawn-card textarea{font:12px monospace;background:#12131c;color:#f0e6b8;border:2px solid #4a4f78;
+.ao-spawn-card textarea{font:12px monospace;background:#0e0b07;color:#f7ead2;border:2px solid #5c4526;
   min-height:140px;resize:vertical;padding:6px}
 .ao-spawn-card .task{white-space:pre-wrap;opacity:.8}
 .ao-spawn-card .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.ao-spawn-card button{font:12px monospace;background:#2a2d44;color:#f0e6b8;border:2px solid #f0c040;
+.ao-spawn-card button{font:12px monospace;background:#2a2015;color:#f7ead2;border:2px solid #ffb13d;
   padding:4px 10px;cursor:pointer;box-shadow:0 3px 0 #000a}
 .ao-spawn-card button:disabled{opacity:.45;cursor:default}
 .ao-spawn-card button.deny{border-color:#e07070}

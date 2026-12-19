@@ -12,33 +12,33 @@ import { formatPickContext, type PickTarget, sendPickContext } from './browserPi
 // an empty stage. The page itself is a native view of the desktop shell, placed over the stage.
 
 export const BROWSER_CSS = `
-#ao-terminal .ao-browser{position:absolute;inset:0;display:flex;flex-direction:column;background:#0d1020}
+#ao-terminal .ao-browser{position:absolute;inset:0;display:flex;flex-direction:column;background:#0a0806}
 #ao-terminal .ao-browser[hidden]{display:none}
 #ao-terminal .ao-browser-bar{flex:none;display:flex;align-items:center;gap:4px;padding:4px 6px;
-  background:#1b1d2a;border-bottom:1px solid #2a2d44}
-#ao-terminal .ao-browser-bar button{font:12px monospace;background:#0d1020;color:#f0e6b8;
-  border:1px solid #3a3f5c;cursor:pointer;padding:2px 8px}
+  background:#14100b;border-bottom:1px solid #2a2015}
+#ao-terminal .ao-browser-bar button{font:12px monospace;background:#0a0806;color:#f7ead2;
+  border:1px solid #4a3820;cursor:pointer;padding:2px 8px}
 #ao-terminal .ao-browser-bar button:disabled{opacity:.4;cursor:default}
-#ao-terminal .ao-browser-bar button:not(:disabled):hover{color:#f0c040;border-color:#f0c040}
-#ao-terminal .ao-browser-address{flex:1;min-width:0;font:12px monospace;background:#0d1020;color:#f0e6b8;
-  border:1px solid #3a3f5c;padding:3px 6px}
-#ao-terminal .ao-browser-agent{font:11px monospace;color:#f0c040;white-space:nowrap}
-#ao-terminal .ao-browser-bar button[aria-pressed=true]{color:#101010;background:#f0c040;border-color:#f0c040}
-#ao-terminal .ao-browser-address:focus{outline:0;border-color:#f0c040}
+#ao-terminal .ao-browser-bar button:not(:disabled):hover{color:#ffb13d;border-color:#ffb13d}
+#ao-terminal .ao-browser-address{flex:1;min-width:0;font:12px monospace;background:#0a0806;color:#f7ead2;
+  border:1px solid #4a3820;padding:3px 6px}
+#ao-terminal .ao-browser-agent{font:11px monospace;color:#ffb13d;white-space:nowrap}
+#ao-terminal .ao-browser-bar button[aria-pressed=true]{color:#101010;background:#ffb13d;border-color:#ffb13d}
+#ao-terminal .ao-browser-address:focus{outline:0;border-color:#ffb13d}
 #ao-terminal .ao-browser-status{flex:none;padding:0 8px;color:#ff7b7b;font:11px monospace}
 #ao-terminal .ao-browser-status:empty{display:none}
 #ao-terminal .ao-browser-pick{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;
-  gap:6px;padding:10px;background:#0d1020;box-sizing:border-box;font:12px monospace;color:#f0e6b8}
+  gap:6px;padding:10px;background:#0a0806;box-sizing:border-box;font:12px monospace;color:#f7ead2}
 #ao-terminal .ao-browser-pick[hidden]{display:none}
 #ao-terminal .ao-browser-pick textarea{flex:1;min-height:0;resize:none;font:12px monospace;
-  background:#12131c;color:#f0e6b8;border:2px solid #4a4f78;padding:6px}
-#ao-terminal .ao-browser-pick select{font:12px monospace;background:#0d1020;color:#f0e6b8;
-  border:1px solid #3a3f5c;padding:2px}
+  background:#0e0b07;color:#f7ead2;border:2px solid #5c4526;padding:6px}
+#ao-terminal .ao-browser-pick select{font:12px monospace;background:#0a0806;color:#f7ead2;
+  border:1px solid #4a3820;padding:2px}
 #ao-terminal .ao-browser-pick .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-#ao-terminal .ao-browser-pick button{font:12px monospace;background:#2a2d44;color:#f0e6b8;
-  border:2px solid #f0c040;padding:3px 10px;cursor:pointer}
+#ao-terminal .ao-browser-pick button{font:12px monospace;background:#2a2015;color:#f7ead2;
+  border:2px solid #ffb13d;padding:3px 10px;cursor:pointer}
 #ao-terminal .ao-browser-pick button:disabled{opacity:.45;cursor:default}
-#ao-terminal .ao-browser-stage{flex:1;min-height:0;background:#0d1020}
+#ao-terminal .ao-browser-stage{flex:1;min-height:0;background:#0a0806}
 `;
 
 export interface BrowserPaneOptions {

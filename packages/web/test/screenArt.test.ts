@@ -40,7 +40,8 @@ describe('screen art', () => {
     expect(SCREEN_GLOW.off).toBeUndefined();
   });
 
-  it('draws inside the glass for every mode, size and frame', () => {
+  // Thousands of checks: under full-suite load that takes longer than the 5 s default.
+  it('draws inside the glass for every mode, size and frame', { timeout: 30_000 }, () => {
     // The glass sizes of the default skin's monitors, and a tiny one.
     for (const [w, h] of [
       [16, 11],

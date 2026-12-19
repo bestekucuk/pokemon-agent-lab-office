@@ -4,7 +4,7 @@ import { SCROLLBAR_CSS } from '../src/ui/scrollbars';
 describe('SCROLLBAR_CSS', () => {
   it('has the modern thin scrollbar rules for every element', () => {
     expect(SCROLLBAR_CSS).toMatch(/\*\{[^}]*scrollbar-width:thin/);
-    expect(SCROLLBAR_CSS).toMatch(/\*\{[^}]*scrollbar-color:#2a2d44 transparent/);
+    expect(SCROLLBAR_CSS).toMatch(/\*\{[^}]*scrollbar-color:#2a2015 transparent/);
   });
 
   it('has the WebKit fallback with 8px size and corner', () => {
@@ -14,8 +14,8 @@ describe('SCROLLBAR_CSS', () => {
   });
 
   it('uses the palette colors for thumb, hover and active', () => {
-    expect(SCROLLBAR_CSS).toMatch(/-thumb\{background:#2a2d44/);
-    expect(SCROLLBAR_CSS).toMatch(/-thumb:hover\{background:#3a3f5c/);
-    expect(SCROLLBAR_CSS).toMatch(/-thumb:active\{background:#f0c040/);
+    expect(SCROLLBAR_CSS).toMatch(/-thumb\{background:#2a2015/);
+    expect(SCROLLBAR_CSS).toMatch(/-thumb:hover\{background:#4a3820/);
+    expect(SCROLLBAR_CSS).toMatch(/-thumb:active\{background:#ffb13d/);
   });
 });

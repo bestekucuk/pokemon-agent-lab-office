@@ -10,8 +10,8 @@ export const HUD_DEPTH = 1500;
 export const HUD_HEIGHT = 15;
 const MARGIN = 6;
 const BLINK_MS = 450;
-const COLOR_TEXT = 0xeef1f8;
-const COLOR_ALERT = 0xf2c94c;
+const COLOR_TEXT = 0xfbf1de;
+const COLOR_ALERT = 0xffb13d;
 const COLOR_CONNECTED = 0x58d36b;
 const COLOR_DISCONNECTED = 0xe0584f;
 

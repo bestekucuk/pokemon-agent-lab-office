@@ -1,21 +1,17 @@
 import type { ActorStatus, Profession } from '@agents-office/shared';
 import type Phaser from 'phaser';
+import { t } from '../i18n/i18n';
 import { SKIN_KEYS } from '../skin';
 import { statusShort } from './identity';
 import { DARK_PANEL, drawPanel } from './panel';
+import type { Box } from './tagLayout';
 
 export const NAME_TAG_DEPTH = 7;
 /** Longest action line (tiny font, 4 px per char) on an expanded tag. */
 export const TAG_DETAIL_MAX = 22;
 
-export const ROLE_TAG: Record<Profession, string> = {
-  'tech-lead': 'TECH LEAD',
-  analyst: 'ANALISTA',
-  architect: 'ARQUITETO',
-  developer: 'DEV',
-  qa: 'QA',
-  support: 'SUPORTE',
-};
+/** Role shown on the tag (upper-case ASCII, what the tiny font draws). */
+export const roleTag = (profession: Profession): string => t(`identity.role.${profession}`);
 
 /** Identity colors of each profession (tag stripe, role text). */
 export const ROLE_COLOR: Record<Profession, number> = {
@@ -38,10 +34,10 @@ export const STATUS_COLOR: Record<ActorStatus, number> = {
   ended: 0x7b869c,
 };
 
-const NAME_COLOR = 0xf4f6fb;
-const MUTED = 0x8f9ab3;
-const ACTION_COLOR = 0xc3cbe0;
-const SEPARATOR = 0x2a3250;
+const NAME_COLOR = 0xfff6e6;
+const MUTED = 0xb09d80;
+const ACTION_COLOR = 0xdcc7a3;
+const SEPARATOR = 0x3a2b18;
 /** Inner left padding: stripe (2) + gap. */
 const TEXT_X = 6;
 const PAD_R = 4;
@@ -53,7 +49,7 @@ const SMALL_H = 6;
 const ACTION_H = 8;
 
 /** Accented letters the label font draws; other accents fall back to the plain letter. */
-const LABEL_ACCENTS = new Set('áàâãéêíóôõúç');
+const LABEL_ACCENTS = new Set('áàâãéêíóôõúçşğıöüÇŞ');
 
 /** Mixed-case text for the label font (printable ASCII, its accents, `·` and `…`). */
 export function labelText(text: string, max: number): string {
@@ -123,6 +119,10 @@ export class NameTag {
   private nameOnly = false;
   private expanded = false;
   private shown = true;
+  private at = { x: 0, bottom: 0, depth: 0, alpha: 1 };
+  /** Pixels the tag is drawn below its own place, to clear its neighbours. */
+  private shift = 0;
+  private crowdedOut = false;
 
   constructor(scene: Phaser.Scene, smallFont: boolean) {
     this.label = scene.cache.bitmapFont.exists(SKIN_KEYS.fontLabel);
@@ -147,7 +147,7 @@ export class NameTag {
   }
 
   set(content: TagContent): void {
-    const roleLabel = content.role ?? ROLE_TAG[content.profession];
+    const roleLabel = content.role ?? roleTag(content.profession);
     const name = content.name ?? roleLabel;
     const detail = this.label
       ? labelText(content.detail, TAG_DETAIL_MAX)
@@ -216,10 +216,39 @@ export class NameTag {
     }
   }
 
+  /** Where the tag wants to be; undefined while it is hidden. */
+  get bounds(): Box | undefined {
+    if (!this.shown) return undefined;
+    return {
+      x: Math.round(this.at.x - this.width / 2),
+      y: Math.round(this.at.bottom - this.height),
+      w: this.width,
+      h: this.height,
+    };
+  }
+
+  /** Where the tag is drawn; undefined while it is not. */
+  get drawn(): Box | undefined {
+    const box = this.crowdedOut ? undefined : this.bounds;
+    return box && { ...box, y: box.y + Math.round(this.shift) };
+  }
+
+  /** Moves towards `shift` pixels below its place, `step` at most (undefined: no room, hide). */
+  settle(shift: number | undefined, step: number): void {
+    if (this.crowdedOut && shift !== undefined) this.shift = shift;
+    this.crowdedOut = shift === undefined;
+    const delta = (shift ?? this.shift) - this.shift;
+    this.shift += Math.max(-step, Math.min(step, delta));
+    const { x, bottom, depth, alpha } = this.at;
+    this.place(x, bottom, depth, alpha);
+    this.setVisible(this.shown);
+  }
+
   /** Centres the tag on `x` with its bottom edge at `bottom` (world pixels). */
   place(x: number, bottom: number, depth: number, alpha: number): void {
+    this.at = { x, bottom, depth, alpha };
     const left = Math.round(x - this.width / 2);
-    const top = Math.round(bottom - this.height);
+    const top = Math.round(bottom - this.height + this.shift);
     const textDepth = depth + 0.1;
     this.box.setPosition(left, top).setDepth(depth).setAlpha(alpha);
     this.name
@@ -243,11 +272,12 @@ export class NameTag {
 
   setVisible(visible: boolean): void {
     this.shown = visible;
-    this.box.setVisible(visible);
-    this.name.setVisible(visible);
-    this.role.setVisible(visible && this.roleRow);
-    this.status.setVisible(visible && this.roleRow);
-    this.detail.setVisible(visible && this.withDetail);
+    const drawn = visible && !this.crowdedOut;
+    this.box.setVisible(drawn);
+    this.name.setVisible(drawn);
+    this.role.setVisible(drawn && this.roleRow);
+    this.status.setVisible(drawn && this.roleRow);
+    this.detail.setVisible(drawn && this.withDetail);
   }
 
   destroy(): void {

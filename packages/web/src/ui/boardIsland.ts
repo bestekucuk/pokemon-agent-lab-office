@@ -2,6 +2,8 @@ import type { BoardSceneData } from '@agents-office/shared';
 import type { ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types';
 import { createElement } from 'react';
 import { createRoot } from 'react-dom/client';
+import { getLocale } from '../i18n/i18n';
+import type { Locale } from '../i18n/locale';
 import {
   backgroundOf,
   changedElements,
@@ -20,6 +22,14 @@ import {
 
 // Fonts are served by the app itself (copied at build time), never from a CDN: works offline.
 (window as { EXCALIDRAW_ASSET_PATH?: string }).EXCALIDRAW_ASSET_PATH = EXCALIDRAW_ASSET_PATH;
+
+/** Excalidraw's own language codes. */
+const BOARD_LANGUAGES: Record<Locale, string> = {
+  tr: 'tr-TR',
+  en: 'en',
+  'pt-BR': 'pt-BR',
+  es: 'es-ES',
+};
 
 export interface BoardIslandOptions {
   initial: BoardSceneData;
@@ -70,7 +80,7 @@ export async function mountBoardIsland(
       scrollToContent: true,
     },
     theme: 'dark' as const,
-    langCode: 'pt-BR',
+    langCode: BOARD_LANGUAGES[getLocale()],
     excalidrawAPI: (instance: ExcalidrawImperativeAPI) => {
       api = instance;
     },

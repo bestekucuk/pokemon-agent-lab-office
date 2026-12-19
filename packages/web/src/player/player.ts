@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import { ACTOR_BODY, actorAnimation } from '../characters/actors';
 import { animationKeyFor, type CharacterFactory } from '../characters/characterFactory';
 import { t } from '../i18n/i18n';
 import type { Direction } from '../skin';
@@ -17,14 +18,22 @@ export class PlayerAvatar {
   readonly sprite: Phaser.GameObjects.Sprite;
   private anim = '';
   private readonly shadow: Phaser.GameObjects.Image;
-  private readonly tag: NameTag;
+  readonly tag: NameTag;
 
-  constructor(scene: Phaser.Scene, factory: CharacterFactory, spawn: Tile) {
+  constructor(
+    scene: Phaser.Scene,
+    factory: CharacterFactory,
+    spawn: Tile,
+    /** Ready-made sprite to use instead of the composed character. */
+    private readonly actor?: string,
+  ) {
     this.motion = new PlayerMotion(spawn);
-    const { textureKey } = factory.getPlayer();
-    this.sprite = scene.add.sprite(0, 0, textureKey, 0).setOrigin(0.5, 1);
+    const textureKey = actor ? SKIN_KEYS.actor(actor) : factory.getPlayer().textureKey;
+    this.sprite = scene.add
+      .sprite(0, 0, textureKey, 0)
+      .setOrigin(0.5, actor ? ACTOR_BODY.human.feet : 1);
     ensureShadow(scene.textures);
-    this.shadow = scene.add.image(0, 0, SHADOW_KEY);
+    this.shadow = scene.add.image(0, 0, SHADOW_KEY).setScale(actor ? ACTOR_BODY.human.shadow : 1);
     this.tag = new NameTag(scene, scene.cache.bitmapFont.exists(SKIN_KEYS.fontSmall));
     this.tag.set({
       profession: 'architect',
@@ -86,7 +95,11 @@ export class PlayerAvatar {
       : (`idle-${this.motion.facing}` as const);
     if (animation !== this.anim) {
       this.anim = animation;
-      this.sprite.play(animationKeyFor('player', animation));
+      this.sprite.play(
+        this.actor
+          ? actorAnimation(this.actor, 'human', animation).key
+          : animationKeyFor('player', animation),
+      );
     }
   }
 }

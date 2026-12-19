@@ -13,26 +13,26 @@ import {
 const CSS = `
 .ao-hooks-btn{padding:4px 8px}
 .ao-hooks-banner{position:absolute;left:50%;bottom:44px;transform:translateX(-50%);z-index:20;
-  font:13px monospace;background:#1b1d2a;color:#f0e6b8;border:2px solid #f0c040;padding:8px 12px;
+  font:13px monospace;background:#14100b;color:#f7ead2;border:2px solid #ffb13d;padding:8px 12px;
   display:flex;gap:8px;align-items:center;max-width:calc(100% - 16px);box-sizing:border-box}
-.ao-hooks-panel{position:fixed;inset:0;z-index:30;background:rgba(5,6,12,.8);display:flex;
-  align-items:center;justify-content:center;font:13px monospace;color:#f0e6b8}
-.ao-hooks-box{background:#1b1d2a;border:3px solid #f0c040;padding:20px 24px;width:min(720px,92vw);
+.ao-hooks-panel{position:fixed;inset:0;z-index:30;background:rgba(5,4,2,.84);display:flex;
+  align-items:center;justify-content:center;font:13px monospace;color:#f7ead2}
+.ao-hooks-box{background:#14100b;border:3px solid #ffb13d;padding:20px 24px;width:min(720px,92vw);
   max-height:88vh;overflow:auto}
 .ao-hooks-box h2{margin:0 0 12px;font-size:16px}
 .ao-hooks-box ul{list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
   gap:6px 16px;padding:0;margin:12px 0}
-.ao-hooks-box li{padding:6px 10px;background:#0d1020;border-left:3px solid #4a4f70;
+.ao-hooks-box li{padding:6px 10px;background:#0a0806;border-left:3px solid #5c4526;
   word-spacing:.25em}
 .ao-hooks-info{margin:6px 0}
-.ao-hooks-path{margin:6px 0;color:#8a8fa8;overflow-wrap:anywhere}
+.ao-hooks-path{margin:6px 0;color:#a8977c;overflow-wrap:anywhere}
 .ao-hooks-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
 @media (max-width:520px){.ao-hooks-box ul{grid-template-columns:minmax(0,1fr)}}
 .ao-hooks-box button,.ao-hooks-banner button{padding:4px 10px}
-.ao-hooks-diff{background:#0d1020;padding:8px;margin:8px 0;max-height:40vh;overflow:auto;
+.ao-hooks-diff{background:#0a0806;padding:8px;margin:8px 0;max-height:40vh;overflow:auto;
   white-space:pre;font-size:12px}
-.ao-diff-add{color:#7ddc7d}.ao-diff-del{color:#ff7b7b}.ao-diff-ctx{color:#8a8fa8}
-.ao-hooks-msg{margin:8px 0;color:#9ad1ff}
+.ao-diff-add{color:#7ddc7d}.ao-diff-del{color:#ff7b7b}.ao-diff-ctx{color:#a8977c}
+.ao-hooks-msg{margin:8px 0;color:#ffd9a0}
 ${BUTTON_CSS}`;
 
 function el<K extends keyof HTMLElementTagNameMap>(

@@ -3,4 +3,5 @@ export type { HookPayload, OfficeEvent, OfficeModel } from '@agents-office/share
 export * from './model';
 export * from './normalizer';
 export * from './server';
+export * from './usage';
 export * from './watcher';

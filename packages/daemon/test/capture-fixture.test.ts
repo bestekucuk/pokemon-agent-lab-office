@@ -140,7 +140,9 @@ describe('capture-fixture anonymization', () => {
 
     const result = captureFixture(sessionDir, 'demo', join(root, 'out'), { home: HOME });
     expect(result).toMatchObject({ sessionId: 'sess-1', agentIds: ['a1'] });
-    const files = listFiles(result.outDir).map((file) => file.slice(result.outDir.length + 1));
+    const files = listFiles(result.outDir).map((file) =>
+      file.slice(result.outDir.length + 1).replaceAll('\\', '/'),
+    );
     expect(files.sort()).toEqual([
       'fixture.json',
       'sess-1.jsonl',

@@ -11,7 +11,7 @@ const BOTTOM = 8;
 const PAD_X = 6;
 const FADE_MS = 180;
 /** A little gold diamond before tips: "this is a hint, not an action". */
-const TIP_ICON = 0xf2c94c;
+const TIP_ICON = 0xffb13d;
 
 /**
  * Contextual prompt at the bottom centre of the screen: the action at hand (`[Z] Conversar com
