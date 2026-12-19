@@ -1,5 +1,5 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { isOurCommand } from '../../daemon/src/cli/settings-merger';
@@ -35,7 +35,7 @@ const service = (health: () => Promise<{ hooksSeenAt?: string } | null> = async 
 
 describe('buildDesktopHookCommand', () => {
   it('runs the app binary as node with an absolute path and stays recognisable', () => {
-    expect(COMMAND).toBe(`ELECTRON_RUN_AS_NODE=1 "/opt/Agents Office/agents-office" ${ENTRY} hook`);
+    expect(COMMAND).toBe(`ELECTRON_RUN_AS_NODE=1 "/opt/Agents Office/agents-office" "${ENTRY}" hook`);
     expect(isOurCommand(COMMAND)).toBe(true);
   });
   it('adds --port only when it is not the default, and falls back to node on Windows', () => {
@@ -52,7 +52,7 @@ describe('buildDesktopHookCommand', () => {
       entry: ENTRY,
       port: 4777,
     });
-    expect(win).toBe(`node ${ENTRY} hook`);
+    expect(win).toBe(`"node" "${ENTRY}" hook`);
     expect(isOurCommand(win)).toBe(true);
   });
 });
@@ -136,10 +136,9 @@ describe('hooks service (temporary HOME)', () => {
 
 describe('settings path and sender trust', () => {
   it('honours AGENTS_OFFICE_SETTINGS_PATH and defaults to ~/.claude/settings.json', () => {
-    expect(defaultSettingsPath({ AGENTS_OFFICE_SETTINGS_PATH: '/tmp/x/s.json' })).toBe(
-      '/tmp/x/s.json',
-    );
-    expect(defaultSettingsPath({})).toMatch(/\.claude[\\/]settings\.json$/);
+    const override = join(home, 'x', 's.json');
+    expect(defaultSettingsPath({ AGENTS_OFFICE_SETTINGS_PATH: override })).toBe(override);
+    expect(defaultSettingsPath({})).toBe(join(homedir(), '.claude', 'settings.json'));
   });
   it('trusts only our own origin', () => {
     const origin = 'http://127.0.0.1:4777';

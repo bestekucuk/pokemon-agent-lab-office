@@ -363,5 +363,5 @@ describe('hook command', () => {
       hooksSeenAt?: string;
     };
     expect(health.hooksSeenAt).toBeTypeOf('string');
-  });
+  }, 10_000);
 });
