@@ -65,8 +65,8 @@ describe('auto-update publishing', () => {
     expect(config).toMatch(
       /^publish:\s*\n\s+provider: github\s*\n\s+owner: ailtonloures\s*\n\s+repo: agents-office$/m,
     );
-    expect(manifest.homepage).toBe('https://github.com/ailtonloures/agents-office');
-    expect(manifest.repository.url).toContain('ailtonloures/agents-office');
+    expect(manifest.homepage).toBe('https://github.com/bestekucuk/agent-lab-office');
+    expect(manifest.repository.url).toContain('bestekucuk/agent-lab-office');
   });
 
   it('bundles electron-updater as an external runtime dependency', () => {
