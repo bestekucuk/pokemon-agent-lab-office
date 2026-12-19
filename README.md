@@ -2,7 +2,7 @@
   <img src="assets/logo.svg" alt="" width="96" height="96" />
 </p>
 
-<h1 align="center">Agent Lab</h1>
+<h1 align="center">Pokemon Agent Lab</h1>
 
 <p align="center">
   A pixel art laboratory that shows your <a href="https://claude.com/claude-code">Claude Code</a> agents at work, with a token board.<br />
