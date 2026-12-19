@@ -35,7 +35,9 @@ const service = (health: () => Promise<{ hooksSeenAt?: string } | null> = async 
 
 describe('buildDesktopHookCommand', () => {
   it('runs the app binary as node with an absolute path and stays recognisable', () => {
-    expect(COMMAND).toBe(`ELECTRON_RUN_AS_NODE=1 "/opt/Agents Office/agents-office" "${ENTRY}" hook`);
+    expect(COMMAND).toBe(
+      `ELECTRON_RUN_AS_NODE=1 "/opt/Agents Office/agents-office" "${ENTRY}" hook`,
+    );
     expect(isOurCommand(COMMAND)).toBe(true);
   });
   it('adds --port only when it is not the default, and falls back to node on Windows', () => {
