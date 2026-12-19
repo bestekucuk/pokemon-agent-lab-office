@@ -708,7 +708,7 @@ test.describe(`desktop app (${mode})`, () => {
       await page.keyboard.type('quit');
       await page.keyboard.press('Enter');
       await expect(page.locator('[data-testid="terminal-ended"]')).toContainText(
-        'Process ended (code 3)',
+        'İşlem sona erdi (kod 3)',
       );
       expect(await panel((p) => p.tabs[0]?.title)).toBe('demo-app');
       expect(await panel((p) => p.tabs[0]?.state)).toBe('exited');
@@ -847,7 +847,7 @@ test.describe(`desktop app (${mode})`, () => {
       await expect(page.getByTestId('project-picker')).toBeVisible();
       // Only the history project exists so far; the office keyboard is released for typing.
       await expect.poll(names).toEqual(['beta-app']);
-      await expect(page.getByTestId('picker-mode-note')).toContainText('cards in the office');
+      await expect(page.getByTestId('picker-mode-note')).toContainText('laboratuvarda kart olarak');
 
       // "Novo projeto…" opens the system picker (stubbed) and selects the folder.
       await page.getByTestId('picker-new').click();
@@ -871,7 +871,7 @@ test.describe(`desktop app (${mode})`, () => {
       await page.getByTestId('picker-row-beta-app').click();
       await page.getByTestId('picker-launch-continue').check();
       await page.getByTestId('picker-mode').selectOption('plan');
-      await expect(page.getByTestId('picker-mode-note')).toContainText('Planning');
+      await expect(page.getByTestId('picker-mode-note')).toContainText('Planlama modu');
       await page.getByTestId('picker-start').click();
       await expect(page.getByTestId('project-picker')).toHaveCount(0);
       await expect
@@ -884,7 +884,7 @@ test.describe(`desktop app (${mode})`, () => {
       await page.getByTestId('picker-launch-resume').check();
       await expect(page.getByTestId('picker-resume-select')).toContainText('fix the login bug');
       await page.getByTestId('picker-mode').selectOption('auto');
-      await expect(page.getByTestId('picker-mode-note')).toContainText('Produces no cards');
+      await expect(page.getByTestId('picker-mode-note')).toContainText('Kart çıkmaz');
       await page.getByTestId('picker-start').click();
       await expect.poll(() => page.evaluate(() => window.__terminalPanel?.tabs.length)).toBe(2);
       await expect
@@ -957,20 +957,20 @@ test.describe(`desktop app (${mode})`, () => {
       await page.getByTestId('cast-add').click();
       await expect(page.getByTestId('cast-row-designer')).toBeVisible();
       await page.getByTestId('cast-row-designer').getByTestId('cast-start').click();
-      await expect(page.getByTestId('cast-error')).toContainText('Claude Code not found');
+      await expect(page.getByTestId('cast-error')).toContainText('Claude Code bulunamadı');
 
       // With claude available the session starts, carries the instructions, and stops.
       await setConfig(fake);
       await page.getByTestId('cast-row-designer').getByTestId('cast-start').click();
       await expect(page.getByTestId('cast-row-designer').getByTestId('cast-state')).toHaveText(
-        'running',
+        'çalışıyor',
       );
       await expect
         .poll(() => page.evaluate(() => window.__terminalPanel?.text() ?? ''))
         .toContain('--append-system-prompt');
       await page.getByTestId('cast-row-designer').getByTestId('cast-stop').click();
       await expect(page.getByTestId('cast-row-designer').getByTestId('cast-state')).toHaveText(
-        'stopped',
+        'durdu',
       );
     } finally {
       await app.close().catch(() => {});
@@ -1178,7 +1178,7 @@ test.describe(`desktop app (${mode})`, () => {
       await page.mouse.down();
       await page.mouse.move(box2.x + 540, box2.y + 280, { steps: 5 });
       await page.mouse.up();
-      await expect(page.getByTestId('board-status')).toHaveText('Saved', { timeout: 10_000 });
+      await expect(page.getByTestId('board-status')).toHaveText('Kaydedildi', { timeout: 10_000 });
 
       await page.keyboard.press('Escape');
       await expect(overlay).toBeHidden();
@@ -1317,7 +1317,7 @@ test.describe(`desktop app (${mode})`, () => {
       // External session: the dialog never offers "Open terminal".
       await handKeyboardToOffice();
       await talkTo(info.sessionId);
-      expect(await dialogText()).not.toContain('Open terminal');
+      expect(await dialogText()).not.toContain('Terminali aç');
       await page.keyboard.press('t');
       expect(await page.evaluate(() => window.__terminalPanel?.activeId)).toBe(betaTab);
       await page.keyboard.press('Escape');
@@ -1325,7 +1325,7 @@ test.describe(`desktop app (${mode})`, () => {
 
       // App session: "Open terminal" focuses its own tab (the other one is active now).
       await talkTo(alphaSession);
-      expect(await dialogText()).toContain('[T] Open terminal');
+      expect(await dialogText()).toContain('[T] Terminali aç');
       await page.keyboard.press('t');
       await expect.poll(() => page.evaluate(() => window.__terminalPanel?.activeId)).toBe(alphaTab);
       await expect
@@ -1446,7 +1446,7 @@ test.describe(`desktop app (${mode})`, () => {
         .toBe(`app-${sessionId}`);
       expect(
         await page.evaluate(() => (window.__office?.dialog.pages ?? []).flat().join('\n')),
-      ).toContain('[V] Open in VS Code');
+      ).toContain("[V] VS Code'da aç");
       // A real key stays down a few ms; an instant down+up inside one frame makes Phaser emit it twice.
       await page.keyboard.press('v', { delay: 80 });
       await expect.poll(recorded).toEqual([dir, dir, dir]);
@@ -1813,11 +1813,9 @@ test.describe(`desktop app (${mode})`, () => {
       await expect(page.getByTestId('lost-sessions')).toBeVisible();
       await expect(page.getByTestId('lost-row')).toHaveCount(2);
       await expect(page.getByTestId('lost-row').nth(0)).toContainText('known-app');
-      await expect(page.getByTestId('lost-row').nth(0)).toContainText(
-        'resumes the previous session',
-      );
+      await expect(page.getByTestId('lost-row').nth(0)).toContainText('önceki oturumu sürdürür');
       await expect(page.getByTestId('lost-row').nth(1)).toContainText(
-        'resumes the last conversation',
+        'klasördeki son konuşmayı sürdürür',
       );
       // Nothing runs yet.
       expect(await page.evaluate(() => window.__terminalPanel?.tabs.length)).toBe(0);
