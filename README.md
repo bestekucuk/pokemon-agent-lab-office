@@ -11,14 +11,11 @@
 
 <p align="center"><a href="#english">English</a> · <a href="#türkçe">Türkçe</a></p>
 
-![Agent Lab with sample data and no background picture: characters in the lab, the token board on the right](docs/agent-lab-demo.png)
-
-> Based on [Agents Office](https://github.com/ailtonloures/agents-office) by Ailton Loures (MIT).
-> The engine, the daemon and the desktop app come from that project.
-
 ---
 
 ## English
+
+![Agent Lab: the lab with its characters and the token board on the right](docs/screenshot-en.png)
 
 ### What it does
 
@@ -72,11 +69,15 @@ The button in the bottom left corner changes the language (Turkish, English, Por
 
 ### Your own background
 
-The repository has no background picture, so the lab starts with a plain dark floor. To use your own:
+The repository has no background picture, so the lab starts with a plain dark floor:
+
+![The lab with sample data and the plain floor](docs/agent-lab-demo.png)
+
+To use your own:
 
 1. Make a PNG of exactly **1536×1024** pixels.
 2. Save it as `skins/gorsel-lab/zemin.png`. Git ignores this file.
-3. Furniture in another place? Change `blocked` (where nobody can walk) and `seats` (where
+3. Is your furniture in another place? Change `blocked` (where nobody can walk) and `seats` (where
    characters work) in `skins/gorsel-lab/skin.json`. One tile is 32 pixels of the picture.
 
 ### Characters
@@ -101,16 +102,16 @@ python tools/sprites/gen_creatures.py skins/gorsel-lab/sprites
 ### Development
 
 See [DEVELOPMENT.md](DEVELOPMENT.md), [ARCHITECTURE.md](ARCHITECTURE.md) and [DESIGN.md](DESIGN.md).
-They come from the original project and still use its name, as do the package names.
 
 ### License
 
-[MIT](LICENSE), © 2026 Ailton Loures for the original project. The logo and the default skin are
-CC0 1.0. This is an independent project and is not affiliated with Anthropic.
+MIT, see [LICENSE](LICENSE). This is an independent project and is not affiliated with Anthropic.
 
 ---
 
 ## Türkçe
+
+![Agent Lab: karakterleriyle laboratuvar ve sağda token panosu](docs/screenshot-tr.png)
 
 ### Ne yapar?
 
@@ -164,7 +165,11 @@ Laboratuvar <http://127.0.0.1:4777> adresinde açılır. Örnek veriyle görmek 
 
 ### Kendi arka planın
 
-Depoda arka plan görseli yoktur, bu yüzden laboratuvar düz koyu bir zeminle açılır. Kendi görselin için:
+Depoda arka plan görseli yoktur, bu yüzden laboratuvar düz koyu bir zeminle açılır:
+
+![Örnek veriyle, düz zeminli laboratuvar](docs/agent-lab-demo.png)
+
+Kendi görselin için:
 
 1. Tam **1536×1024** piksel bir PNG hazırla.
 2. `skins/gorsel-lab/zemin.png` olarak kaydet. Git bu dosyayı yok sayar.
@@ -193,9 +198,8 @@ python tools/sprites/gen_creatures.py skins/gorsel-lab/sprites
 ### Geliştirme
 
 [DEVELOPMENT.md](DEVELOPMENT.md), [ARCHITECTURE.md](ARCHITECTURE.md) ve [DESIGN.md](DESIGN.md)
-dosyalarına bak. Bu belgeler asıl projeden gelir ve paket adları gibi onun adını kullanır.
+dosyalarına bak.
 
 ### Lisans
 
-[MIT](LICENSE). Asıl projenin telif hakkı © 2026 Ailton Loures'e aittir. Logo ve varsayılan görünüm
-CC0 1.0 lisanslıdır. Bu bağımsız bir projedir, Anthropic ile bağlantısı yoktur.
+MIT, bkz. [LICENSE](LICENSE). Bu bağımsız bir projedir, Anthropic ile bağlantısı yoktur.
